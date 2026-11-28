@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Building from source now also works with Xcode 26.5 (Swift 6.3): an ambiguous byte subscript in the lineart converter is typed explicitly. The 1.0.0 app is unchanged.
+- Building from source now also works with Xcode 26.5 (Swift 6.3), checked by CI: raw byte buffers in the lineart and bilevel converters were replaced by byte arrays, and the binary check accepts the `dispatch_once_f` weak import that Swift 6.3 emits. The 1.0.0 app is unchanged.
 
 ## [1.0.0] - 2026-11-28
 
