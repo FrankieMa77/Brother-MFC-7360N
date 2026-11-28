@@ -49,9 +49,10 @@ enum RasterConverter {
             data.withUnsafeBytes { source in
                 for row in 0..<lines {
                     for column in 0..<width {
-                        let byte = source[row * rowBytes + column / 8]
-                        let bit = (byte >> (7 - UInt8(column % 8))) & 1
-                        destination[row * width + column] = bit == 1 ? 0 : 255
+                        let byte: UInt8 = source[row * rowBytes + column / 8]
+                        let bit: UInt8 = (byte >> (7 - UInt8(column % 8))) & 1
+                        let value: UInt8 = bit == 1 ? 0 : 255
+                        destination[row * width + column] = value
                     }
                 }
             }
