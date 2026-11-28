@@ -1,5 +1,13 @@
 # MFC Desk
 
+[![Downloads](https://img.shields.io/github/downloads/FrankieMa77/Brother-MFC-7360N/total?label=downloads)](https://github.com/FrankieMa77/Brother-MFC-7360N/releases)
+[![Latest release](https://img.shields.io/github/v/release/FrankieMa77/Brother-MFC-7360N?label=release)](https://github.com/FrankieMa77/Brother-MFC-7360N/releases/latest)
+![macOS 26 | 27](https://img.shields.io/badge/macOS-26%20%7C%2027-blue?logo=apple)
+![Apple silicon](https://img.shields.io/badge/Apple%20silicon-arm64-555555)
+![Printer](https://img.shields.io/badge/printer-MFC--7360N%20USB-informational)
+[![CI](https://github.com/FrankieMa77/Brother-MFC-7360N/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankieMa77/Brother-MFC-7360N/actions/workflows/ci.yml)
+[![License: Unlicense](https://img.shields.io/badge/license-Unlicense-green)](LICENSE)
+
 Scan and print with a Brother MFC-7360N on a modern Mac. One small app, no Rosetta, no vendor installer.
 
 Author: FrankieMa77 - https://github.com/FrankieMa77/Brother-MFC-7360N
