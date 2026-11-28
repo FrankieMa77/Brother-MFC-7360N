@@ -44,19 +44,17 @@ enum RasterConverter {
 
     private static func expandLineart(_ data: Data, width: Int, lines: Int) -> Data {
         let rowBytes = (width + 7) / 8
-        var out = Data(count: width * lines)
-        out.withUnsafeMutableBytes { destination in
-            data.withUnsafeBytes { source in
-                for row in 0..<lines {
-                    for column in 0..<width {
-                        let byte: UInt8 = source[row * rowBytes + column / 8]
-                        let bit: UInt8 = (byte >> (7 - UInt8(column % 8))) & 1
-                        let value: UInt8 = bit == 1 ? 0 : 255
-                        destination[row * width + column] = value
-                    }
+        let source = [UInt8](data)
+        var out = [UInt8](repeating: 255, count: width * lines)
+        for row in 0..<lines {
+            for column in 0..<width {
+                let byte = source[row * rowBytes + column / 8]
+                let bit = (byte >> UInt8(7 - column % 8)) & 1
+                if bit == 1 {
+                    out[row * width + column] = 0
                 }
             }
         }
-        return out
+        return Data(out)
     }
 }
