@@ -194,7 +194,7 @@ public struct CorePageProcessor: PageProcessor {
                                : CGColorSpace(name: CGColorSpace.sRGB) else {
             throw DocumentError.encodeFailed
         }
-        buffer.withUnsafeMutableBytes { pointer in
+        buffer.withUnsafeMutableBytes { (pointer: UnsafeMutableRawBufferPointer) in
             context.render(image, toBitmap: pointer.baseAddress!, rowBytes: rowBytes, bounds: extent,
                            format: gray ? .L8 : .RGBA8, colorSpace: space)
         }

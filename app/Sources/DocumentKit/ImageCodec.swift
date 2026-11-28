@@ -105,18 +105,15 @@ enum ImageCodec {
 
     static func packBilevel(_ gray: Data, width: Int, height: Int) throws -> CGImage {
         let rowBytes = (width + 7) / 8
-        var packed = Data(count: rowBytes * height)
-        gray.withUnsafeBytes { source in
-            packed.withUnsafeMutableBytes { target in
-                for row in 0..<height {
-                    for column in 0..<width where source[row * width + column] >= 128 {
-                        target[row * rowBytes + column / 8] |= UInt8(0x80 >> (column % 8))
-                    }
-                }
+        let source = [UInt8](gray)
+        var packed = [UInt8](repeating: 0, count: rowBytes * height)
+        for row in 0..<height {
+            for column in 0..<width where source[row * width + column] >= 128 {
+                packed[row * rowBytes + column / 8] |= UInt8(0x80 >> (column % 8))
             }
         }
         guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2),
-              let provider = CGDataProvider(data: packed as CFData),
+              let provider = CGDataProvider(data: Data(packed) as CFData),
               let result = CGImage(
                 width: width, height: height, bitsPerComponent: 1, bitsPerPixel: 1, bytesPerRow: rowBytes,
                 space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
@@ -131,7 +128,7 @@ enum ImageCodec {
         let width = image.width
         let height = image.height
         var gray = Data(count: width * height)
-        let drawn: Bool = gray.withUnsafeMutableBytes { pointer in
+        let drawn: Bool = gray.withUnsafeMutableBytes { (pointer: UnsafeMutableRawBufferPointer) -> Bool in
             guard let context = CGContext(
                 data: pointer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
                 space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
