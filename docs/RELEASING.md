@@ -34,12 +34,24 @@ There is no skip flag. The one exception is `--skip-adf-trace`, which accepts ex
 
 `scripts/test-release-gates.sh` proves with stubs that each gate fails closed and that no other bypass exists.
 
+## Build on GitHub with Xcode 26
+
+The `release` workflow runs `release.sh --skip-adf-trace <version>` on a `macos-26` runner with Xcode 26.5 and the
+macOS 26 SDK, and uploads the dmg, the source archive, `SHA256SUMS`, `MANIFEST.txt` and a `BUILD.txt` with the
+toolchain as the artifact `release-<version>`. It has read-only access and publishes nothing.
+
+```
+gh workflow run release.yml --ref main -f version=1.0.1
+gh run download <run id> -n release-1.0.1 -D dist
+```
+
 ## Publish (you run these)
 
 1. Run the hardware checklist ([HARDWARE-CHECKLIST.md](HARDWARE-CHECKLIST.md)) with the dmg from `dist/`.
-2. Commit, then `git push origin main`, `git tag v1.0.0`, `git push origin v1.0.0`.
+2. Commit, then `git push origin main`, `git tag v1.0.1`, `git push origin v1.0.1`. Tag the commit the dmg was built
+   from.
 3. Create the release with the commands `release.sh` printed:
-   `gh release create v1.0.0 --title "MFC Desk 1.0.0" --notes-file docs/release-notes-1.0.0.md` with the dmg,
+   `gh release create v1.0.1 --title "MFC Desk 1.0.1" --notes-file docs/release-notes-1.0.1.md` with the dmg,
    `SHA256SUMS` and the source archive as assets. The source archive must be attached to the same release as the dmg.
 4. Download the published dmg on another account or Mac, compare it with `SHA256SUMS`, open it once.
 

@@ -94,8 +94,11 @@ the print filter and the printer description. `make-app.sh` assembles and signs 
 To produce the release image from a clean commit:
 
 ```
-scripts/release.sh 1.0.0
+scripts/release.sh 1.0.1
 ```
+
+Published images are built by the `release` workflow on GitHub with Xcode 26.5 and the macOS 26 SDK, which runs this
+script.
 
 It runs every check in order, stops at the first failure, builds the `.dmg` and the source archive, writes
 `SHA256SUMS`, and prints the git and GitHub commands for you to run. It never runs them itself. Inputs are pinned and

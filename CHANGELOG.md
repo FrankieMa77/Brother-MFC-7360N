@@ -1,8 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.1] - 2026-11-28
 
-- Building from source now also works with Xcode 26.5 (Swift 6.3), checked by CI: raw byte buffers in the lineart and bilevel converters were replaced by byte arrays, and the binary check accepts the `dispatch_once_f` weak import that Swift 6.3 emits. The 1.0.0 app is unchanged.
+- The source builds with Xcode 26 (26.5, Swift 6.3) as well as with later Xcode versions, checked by CI on every push.
+- The release disk image is built by the `release` workflow on GitHub with Xcode 26.5 and the macOS 26 SDK, through
+  the same `release.sh` gates.
+- Black and white scans and bilevel TIFF and PDF pages are converted with byte arrays instead of raw buffers. The
+  output is the same.
+- The binary check accepts the `dispatch_once_f` weak import that Swift 6.3 emits.
 
 ## [1.0.0] - 2026-11-28
 
