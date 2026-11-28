@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$(mktemp -d)"
+PASS=0
+FAIL=0
+trap 'rm -rf "$TMP"' EXIT
+
+ok() { PASS=$((PASS + 1)); echo "pass: $1"; }
+bad() { FAIL=$((FAIL + 1)); echo "FAIL: $1"; }
+
+expect_fail() {
+  local label="$1" needle="$2"
+  shift 2
+  local out
+  out="$("$@" 2>&1)"
+  local rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -q -- "$needle"; then ok "$label"; else bad "$label (rc=$rc, wanted '$needle')"; printf '%s\n' "$out" | tail -n 8; fi
+}
+
+expect_pass() {
+  local label="$1"
+  shift
+  local out
+  out="$("$@" 2>&1)"
+  local rc=$?
+  if [ "$rc" -eq 0 ]; then ok "$label"; else bad "$label (rc=$rc)"; printf '%s\n' "$out" | tail -n 8; fi
+}
+
+stub() {
+  local dir="$1" name="$2" body="$3"
+  {
+    echo '#!/usr/bin/env bash'
+    echo 'set -euo pipefail'
+    echo "[ \"\${STUB_FAIL:-}\" != \"$name\" ] || { echo \"stub $name failing on request\"; exit 1; }"
+    printf '%s\n' "$body"
+  } > "$dir/scripts/$name.sh"
+  chmod +x "$dir/scripts/$name.sh"
+}
+
+make_repo() {
+  local dir="$1" changelog="${2:-}"
+  mkdir -p "$dir/scripts" "$dir/app/AppResources" "$dir/docs"
+  cp "$ROOT/scripts/release.sh" "$dir/scripts/release.sh"
+  cp "$ROOT/app/AppResources/Info.plist" "$dir/app/AppResources/Info.plist"
+  printf '## [1.0.0] - 2026-11-28\n- first release\n' > "$dir/CHANGELOG.md"
+  [ -z "$changelog" ] || printf '%s\n' "$changelog" > "$dir/CHANGELOG.md"
+  printf 'build/\ndist/\n*.stray\n' > "$dir/.gitignore"
+  stub "$dir" check-public '[ ! -e "$(dirname "$0")/../x.stray" ] || { echo "ignored file leaked into export"; exit 1; }'
+  stub "$dir" fetch-sources 'exit 0'
+  stub "$dir" build-native 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/build/native"; for f in mfc7360n-scan rastertobrlaser Brother-MFC-7360N-MFCDesk.ppd; do echo x > "$root/build/native/$f"; done'
+  stub "$dir" test-all 'if [ -n "${STUB_SKIP:-}" ]; then echo "SKIP ${STUB_SKIP}: no trace"; fi'
+  stub "$dir" make-app 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/build/app/MFC Desk.app"; echo hash > "$root/build/app/MANIFEST.txt"'
+  stub "$dir" make-dmg 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/dist"; echo dmg > "$root/dist/MFC-Desk-1.0.0-arm64.dmg"; echo m > "$root/dist/MFC-Desk-1.0.0-MANIFEST.txt"'
+  stub "$dir" make-source-archive 'mkdir -p "$DIST_DIR"; echo src > "$DIST_DIR/MFC-Desk-$1-source-with-third-party.tar.xz"'
+  git -C "$dir" init -q
+  git -C "$dir" add -A
+  git -C "$dir" -c user.name=tester -c user.email=none commit -q -m "stub tree"
+}
+
+run_release() {
+  local dir="$1"
+  shift
+  (cd "$dir" && "$dir/scripts/release.sh" "$@")
+}
+
+R="$TMP/repo"
+make_repo "$R"
+
+expect_pass "happy path with stubs reaches the end" run_release "$R" 1.0.0
+run_release "$R" 1.0.0 2>&1 | grep -q "git tag v1.0.0" && ok "prints git tag command" || bad "prints git tag command"
+run_release "$R" 1.0.0 2>&1 | grep -q "gh release create v1.0.0" && ok "prints gh release command" || bad "prints gh release command"
+[ -z "$(git -C "$R" tag)" ] && ok "release.sh created no tag" || bad "release.sh created a tag"
+[ "$(git -C "$R" rev-list --count HEAD)" = "1" ] && ok "release.sh created no commit" || bad "release.sh created a commit"
+[ -f "$R/dist/SHA256SUMS" ] && ok "SHA256SUMS written" || bad "SHA256SUMS written"
+
+rm -rf "$R/dist"
+echo dirty >> "$R/CHANGELOG.md"
+expect_fail "gate 1: modified tracked file" "gate 1 failed" run_release "$R" 1.0.0
+git -C "$R" checkout -q -- CHANGELOG.md
+echo new > "$R/untracked.txt"
+expect_fail "gate 1: untracked file" "gate 1 failed" run_release "$R" 1.0.0
+rm -f "$R/untracked.txt"
+expect_fail "gate 1: version differs from Info.plist" "gate 1 failed" run_release "$R" 1.0.1
+expect_fail "malformed version" "version must look like" run_release "$R" v1
+[ ! -e "$R/dist/MFC-Desk-1.0.1-arm64.dmg" ] && ok "no dmg after refused version" || bad "dmg exists after refused version"
+
+R2="$TMP/repo-changelog"
+make_repo "$R2" "## [0.9.0]"
+expect_fail "gate 1: CHANGELOG lacks the version" "gate 1 failed" run_release "$R2" 1.0.0
+
+touch "$R/x.stray"
+expect_pass "export of HEAD excludes ignored local files" run_release "$R" 1.0.0
+rm -f "$R/x.stray"
+
+check_stub_gate() {
+  local name="$1" gate="$2"
+  rm -rf "$R/dist" "$R/build"
+  STUB_FAIL="$name" expect_fail "gate $gate: $name failing stops the release" "gate $gate failed" run_release "$R" 1.0.0
+  if ls "$R"/dist/*.dmg > /dev/null 2>&1 || [ -f "$R/dist/SHA256SUMS" ]; then bad "gate $gate: assets published after failure"; else ok "gate $gate: no published assets after failure"; fi
+}
+check_stub_gate check-public 2
+check_stub_gate fetch-sources 3
+check_stub_gate build-native 4
+check_stub_gate test-all 5
+check_stub_gate make-app 6
+check_stub_gate make-dmg 7
+check_stub_gate make-source-archive 8
+
+rm -rf "$R/dist" "$R/build"
+STUB_SKIP="replay-adf-2sheet" expect_fail "gate 5: ADF trace skip refused without the named flag" "skipped test not allowed" run_release "$R" 1.0.0
+STUB_SKIP="replay-adf-2sheet" expect_pass "gate 5: ADF trace skip accepted with the named flag" run_release "$R" --skip-adf-trace 1.0.0
+STUB_SKIP="replay-gray" expect_fail "gate 5: any other skip refused even with the flag" "skipped test not allowed" run_release "$R" --skip-adf-trace 1.0.0
+expect_fail "no other bypass flag exists" "usage" run_release "$R" --skip-tests 1.0.0
+expect_fail "no skip-all flag exists" "usage" run_release "$R" --force 1.0.0
+
+body="$(awk '/^cat <<OUT/ {exit} {print}' "$ROOT/scripts/release.sh")"
+if printf '%s\n' "$body" | grep -Eq '(^|[^A-Za-z_-])git +(-C +[^ ]+ +)?(commit|push|tag|add|reset|checkout|worktree|stash|merge|rebase|branch|remote|config)|(^|[^A-Za-z_])gh +|scp |rsync |curl '; then
+  bad "release.sh runs git write commands or uploads"
+else
+  ok "release.sh runs no git write command and no upload"
+fi
+
+fake_app() {
+  local dir="$1" arch="${2:-arm64}" minos="${3:-26.0}" selftest_exit="${4:-0}"
+  local sdk
+  sdk="$(xcrun --sdk macosx26.5 --show-sdk-path 2> /dev/null || true)"
+  [ -n "$sdk" ] || sdk="$(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX26*.sdk 2> /dev/null | tail -n 1)"
+  [ -n "$sdk" ] || sdk="$(xcrun --show-sdk-path)"
+  mkdir -p "$dir/scripts" "$dir/app/AppResources" "$dir/build/app"
+  cp "$ROOT/scripts/make-dmg.sh" "$ROOT/scripts/verify-binary.sh" "$dir/scripts/"
+  cp "$ROOT/app/AppResources/Info.plist" "$dir/app/AppResources/Info.plist"
+  local app="$dir/build/app/MFC Desk.app"
+  rm -rf "$app"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
+  cp "$ROOT/app/AppResources/Info.plist" "$app/Contents/Info.plist"
+  echo data > "$app/Contents/Resources/data.txt"
+  cat > "$dir/main.c" <<'SRC'
+int main(void) { return 0; }
+SRC
+  cat > "$dir/helper.c" <<SRC
+int printf(const char *, ...);
+int strcmp(const char *, const char *);
+int main(int argc, char **argv) {
+  if (argc > 1 && strcmp(argv[1], "selftest") == 0) {
+    printf("P 1 8 1 300\nD 1\nxE 1\nP 1 8 1 300\nD 1\nxE 1\nF 2\n");
+    return $selftest_exit;
+  }
+  return 2;
+}
+SRC
+  clang -arch "$arch" -mmacosx-version-min="$minos" -isysroot "$sdk" -o "$app/Contents/MacOS/MFC Desk" "$dir/main.c"
+  clang -arch "$arch" -mmacosx-version-min="$minos" -isysroot "$sdk" -o "$app/Contents/Helpers/mfc7360n-scan" "$dir/helper.c"
+  codesign --force --sign - --timestamp=none "$app/Contents/Helpers/mfc7360n-scan" 2> /dev/null
+  codesign --force --sign - --timestamp=none "$app/Contents/MacOS/MFC Desk" 2> /dev/null
+  codesign --force --sign - --timestamp=none "$app" 2> /dev/null
+  (cd "$app" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256) > "$dir/build/app/MANIFEST.txt"
+}
+
+build_dmg() { (cd "$1" && SOURCE_DATE_EPOCH=1700000000 "$1/scripts/make-dmg.sh"); }
+
+D="$TMP/dmg-good"
+fake_app "$D"
+expect_pass "make-dmg builds and re-verifies the mounted image" build_dmg "$D"
+[ -f "$D/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "dmg present after success" || bad "dmg present after success"
+expect_pass "make-dmg --verify-dmg accepts the good image" "$D/scripts/make-dmg.sh" --verify-dmg "$D/dist/MFC-Desk-1.0.0-arm64.dmg"
+expect_fail "make-dmg refuses a missing SOURCE_DATE_EPOCH" "SOURCE_DATE_EPOCH" env -u SOURCE_DATE_EPOCH "$D/scripts/make-dmg.sh"
+
+T="$TMP/dmg-tampered"
+mkdir -p "$T"
+good="$D/dist/MFC-Desk-1.0.0-arm64.dmg"
+hdiutil convert "$good" -format UDRW -o "$T/rw.dmg" > /dev/null 2>&1
+mkdir -p "$T/mnt"
+hdiutil attach "$T/rw.dmg" -nobrowse -noautoopen -mountpoint "$T/mnt" > /dev/null 2>&1
+echo tampered >> "$T/mnt/MFC Desk.app/Contents/Resources/data.txt"
+hdiutil detach "$T/mnt" -force > /dev/null 2>&1
+hdiutil convert "$T/rw.dmg" -format UDZO -o "$T/tampered.dmg" > /dev/null 2>&1
+expect_fail "tampered mounted image is rejected" "" "$D/scripts/make-dmg.sh" --verify-dmg "$T/tampered.dmg"
+
+B="$TMP/dmg-sig"
+fake_app "$B"
+echo tampered >> "$B/build/app/MFC Desk.app/Contents/Resources/data.txt"
+expect_fail "broken signature is rejected" "" build_dmg "$B"
+[ ! -f "$B/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after broken signature" || bad "dmg exists after broken signature"
+
+M="$TMP/dmg-manifest"
+fake_app "$M"
+echo "0000000000000000000000000000000000000000000000000000000000000000  ./Contents/Resources/data.txt" > "$M/build/app/MANIFEST.txt"
+expect_fail "manifest mismatch is rejected" "differ from MANIFEST" build_dmg "$M"
+[ ! -f "$M/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after manifest mismatch" || bad "dmg exists after manifest mismatch"
+
+X="$TMP/dmg-x86"
+fake_app "$X" x86_64
+expect_fail "non-arm64 binary is rejected" "" build_dmg "$X"
+[ ! -f "$X/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after x86_64 binary" || bad "dmg exists after x86_64 binary"
+
+O="$TMP/dmg-minos"
+fake_app "$O" arm64 14.0
+expect_fail "wrong minos is rejected" "minos" build_dmg "$O"
+
+S="$TMP/dmg-selftest"
+fake_app "$S" arm64 26.0 1
+expect_fail "failing helper selftest is rejected" "selftest" build_dmg "$S"
+[ ! -f "$S/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after failing selftest" || bad "dmg exists after failing selftest"
+
+if grep -qE 'NSBonjourServices|NSLocalNetworkUsageDescription' "$ROOT/app/AppResources/Info.plist"; then bad "Info.plist has Bonjour or local network keys"; else ok "Info.plist has no Bonjour or local network keys"; fi
+[ "$(plutil -extract CFBundleIdentifier raw "$ROOT/app/AppResources/Info.plist")" = "io.github.frankiema77.mfcdesk" ] && ok "bundle identifier" || bad "bundle identifier"
+
+if [ -f "$ROOT/scripts/fetch-sources.sh" ] && [ -f "$ROOT/THIRD-PARTY-NOTICES.md" ]; then
+  pins_ok=1
+  while read -r commit; do
+    grep -q "$commit" "$ROOT/THIRD-PARTY-NOTICES.md" || { pins_ok=0; echo "notice lacks pin $commit"; }
+  done < <(awk '/^fetch [A-Za-z0-9._-]+ https?:\/\// {print $5}' "$ROOT/scripts/fetch-sources.sh")
+  [ "$pins_ok" -eq 1 ] && ok "THIRD-PARTY-NOTICES.md pins match fetch-sources.sh" || bad "THIRD-PARTY-NOTICES.md pins match fetch-sources.sh"
+fi
+
+echo
+echo "passed $PASS, failed $FAIL"
+[ "$FAIL" -eq 0 ]

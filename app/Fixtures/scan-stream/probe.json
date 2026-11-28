@@ -1,0 +1,1 @@
+{"device":"BROTHER MFC-7360N","name":"libusb:008:005","sources":["flatbed","adf"],"modes":["color","gray","lineart"],"resolutions":[100,150,200,300,600],"maxAreaMm":{"width":209.0,"height":290.0}}

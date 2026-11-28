@@ -1,0 +1,7 @@
+third_party/
+build/
+dist/
+.build/
+.swiftpm/
+*.xcresult
+.DS_Store

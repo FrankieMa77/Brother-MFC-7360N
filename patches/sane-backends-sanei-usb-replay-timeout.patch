@@ -1,0 +1,29 @@
+diff --git a/sanei/sanei_usb.c b/sanei/sanei_usb.c
+index 850c3b3..13e875f 100644
+--- a/sanei/sanei_usb.c
++++ b/sanei/sanei_usb.c
+@@ -3208,10 +3208,14 @@ static int sanei_usb_replay_next_read_bulk_packet_size(SANE_Int dn)
+   if (!sanei_usb_attr_is_uint(node, "endpoint_number",
+                               devices[dn].bulk_in_ep & 0x0f))
+     return -1;
++  if (sanei_usb_attr_is(node, "error", "timeout"))
++    return -1;
+ 
+   size_t got_size = 0;
+   char* got_data = sanei_xml_get_hex_data(node, &got_size);
+   free(got_data);
++  if (got_size == 0)
++    return -1;
+   return got_size;
+ }
+ 
+@@ -3316,6 +3320,9 @@ static int sanei_usb_replay_read_bulk(SANE_Int dn, SANE_Byte* buffer,
+           return -1;
+         }
+ 
++      if (sanei_usb_attr_is(node, "error", "timeout"))
++        return -1;
++
+       size_t got_size = 0;
+       char* got_data = sanei_xml_get_hex_data(node, &got_size);
+ 

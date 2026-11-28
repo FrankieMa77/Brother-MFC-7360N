@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<device_capture backend="brother_mfp">
+  <description id_vendor="0x04f9" id_product="0x0270">
+    <configurations>
+      <configuration number="1">
+        <interface number="1">
+          <endpoint transfer_type="BULK" number="2" direction="OUT" address="0x02"/>
+          <endpoint transfer_type="BULK" number="1" direction="IN" address="0x81"/>
+        </interface>
+      </configuration>
+    </configurations>
+  </description>
+  <transactions>
+    <control_tx seq="1" endpoint_number="0" direction="IN" bmRequestType="0xc0" bRequest="0x01" wValue="0x02" wIndex="0x00" wLength="0x05">05 10 01 02 00</control_tx>
+    <bulk_tx seq="2" endpoint_number="1" direction="IN" error="timeout"></bulk_tx>
+    <bulk_tx seq="3" endpoint_number="2" direction="OUT">1b 51 0a 80</bulk_tx>
+    <bulk_tx seq="4" endpoint_number="1" direction="IN">c1 00 0e 00 00 00 00 00 00 00 00 00 00 00 00 00</bulk_tx>
+    <bulk_tx seq="5" endpoint_number="1" direction="IN" error="timeout"></bulk_tx>
+    <control_tx seq="6" endpoint_number="0" direction="IN" bmRequestType="0xc0" bRequest="0x02" wValue="0x02" wIndex="0x00" wLength="0x05">05 10 02 02 00</control_tx>
+    <known_commands_end/>
+  </transactions>
+</device_capture>

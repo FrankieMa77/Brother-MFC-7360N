@@ -1,0 +1,26 @@
+total 85
+
+module MFCCore 90
+module IPPKit 90
+module PJLKit 90
+module LocalScanKit 90
+module SetupKit 90
+module DocumentKit 85
+module ScanFeature 80
+module PrinterFeature 80
+module SetupFeature 80
+module MFCDeskApp 70
+
+exclude MFCDeskApp MFCDeskApp.swift
+exclude MFCDeskApp RootView.swift
+exclude ScanFeature ScanRootView.swift
+exclude ScanFeature InspectorView.swift
+exclude ScanFeature SaveSheet.swift
+exclude ScanFeature SelectionCanvas.swift
+exclude PrinterFeature PrinterRootView.swift
+exclude DocumentKit TextRecognizer.swift
+exclude MFCDeskApp AboutView.swift
+exclude MFCDeskApp LicensesView.swift
+exclude LocalScanKit IOKitUSBRegistry.swift
+exclude SetupKit AppleScriptRunner.swift
+exclude SetupFeature SetupSheetView.swift

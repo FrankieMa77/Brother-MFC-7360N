@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>version</key><string>1.0.0</string>
+<key>queue</key><string>Brother_MFC_7360N</string>
+<key>createdQueue</key><true/>
+<key>files</key>
+<array>
+<string>/Library/Printers/MFCDesk/Filter/rastertobrlaser</string>
+<string>/Library/Printers/MFCDesk/Filter/commandtobrpjl</string>
+<string>/Library/Printers/PPDs/Contents/Resources/Brother-MFC-7360N-MFCDesk.ppd</string>
+</array>
+</dict>
+</plist>

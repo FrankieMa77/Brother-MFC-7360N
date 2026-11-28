@@ -1,0 +1,105 @@
+# MFC Desk
+
+Scan and print with a Brother MFC-7360N on a modern Mac. One small app, no Rosetta, no vendor installer.
+
+Author: FrankieMa77 - https://github.com/FrankieMa77/Brother-MFC-7360N
+
+MFC Desk is not affiliated with, endorsed by or supported by Brother Industries. Brother and MFC are trademarks of
+their owner. This is an independent, free project made for one specific device.
+
+## What you get
+
+- Scanning from the flatbed or the document feeder: color, gray or black and white, with a preview and area selection.
+- Save as PDF, JPEG, PNG or TIFF.
+- Printing through a normal Mac print queue, so every app can print.
+- Printer status and an estimate of toner and drum life.
+
+## What you need
+
+- A Mac with Apple silicon.
+- macOS 26 or 27.
+- The Brother MFC-7360N connected with a USB cable.
+
+Not included in version 1.0: sharing the printer over the network, and the SCAN button on the device. Toner and drum
+levels are estimates, not sensor readings.
+
+## Install
+
+1. Download the file ending in `.dmg` from the latest release on the project page.
+2. Open it and drag **MFC Desk** onto the **Applications** folder.
+3. Open MFC Desk from Applications.
+
+## macOS says it cannot verify the app
+
+MFC Desk is free and is not signed with a paid Apple developer account, so macOS asks you to confirm it once.
+
+1. Open MFC Desk. When macOS says it could not verify the app, choose **Done**.
+2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
+3. Click **Open Anyway** next to MFC Desk, enter your password, then click **Open**.
+
+Control-click > Open no longer bypasses this on recent macOS versions. If you are comfortable with Terminal, you can
+instead run `xattr -dr com.apple.quarantine "/Applications/MFC Desk.app"`.
+
+## Your first scan
+
+Plug in the printer and switch it on. The Scan tab shows when the device is connected. Put a page on the glass, choose
+a mode and resolution, press Preview, adjust the area if you want, then Scan and Save. Scanning needs no password and
+no setup.
+
+## Printing: "Set up printer"
+
+Printing needs a driver that macOS does not ship for this model. Click **Set up printer** once. The app asks for an
+administrator password and then:
+
+- copies two small helper programs to `/Library/Printers/MFCDesk/Filter`,
+- installs one printer description file into `/Library/Printers/PPDs/Contents/Resources`,
+- stores a receipt and a backup of the old setup in `/Library/Application Support/MFCDesk`,
+- creates a local print queue named `Brother_MFC_7360N` (not shared), or switches your existing queue for this printer
+  to the new description, keeping a backup so it can be put back.
+
+It changes nothing else. If you cancel the password prompt, nothing is changed.
+
+## Uninstall
+
+1. In MFC Desk click Setup in the sidebar and choose "Uninstall native driver". This removes the helpers, the description
+   file, the receipt, and the queue it created, or puts your previous queue setting back.
+2. Quit MFC Desk and drag it from Applications to the Trash.
+
+## Problems
+
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+## Build from source
+
+You need an Apple silicon Mac, Xcode with a macOS 26 SDK (not the 27 SDK: it makes the bundled USB library crash on
+macOS 26), `cmake`, `ninja` and `git`.
+
+```
+scripts/build-native.sh
+scripts/test-all.sh
+scripts/make-app.sh
+```
+
+`build-native.sh` fetches the pinned third-party sources, applies the patch in `patches/`, and builds the scan helper,
+the print filter and the printer description. `make-app.sh` assembles and signs the app in `build/app`.
+
+To produce the release image from a clean commit:
+
+```
+scripts/release.sh 1.0.0
+```
+
+It runs every check in order, stops at the first failure, builds the `.dmg` and the source archive, writes
+`SHA256SUMS`, and prints the git and GitHub commands for you to run. It never runs them itself. Inputs are pinned and
+packaging is deterministic; the output is not promised to be bit-identical, so compare the app's `MANIFEST.txt`. See
+[docs/RELEASING.md](docs/RELEASING.md).
+
+## License
+
+The code of this project is public domain under [The Unlicense](LICENSE). The app bundles separate programs that keep
+their own licenses (brlaser, sane-backends with a patch for this device, libusb, libjpeg-turbo). They are explained in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), their license texts are inside the app under
+`Contents/Resources/Licenses`, and the complete corresponding source is attached to each release as
+`MFC-Desk-<version>-source-with-third-party.tar.xz`.
+
+There is no warranty of any kind. You use this software at your own risk.

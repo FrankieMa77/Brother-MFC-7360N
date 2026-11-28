@@ -1,0 +1,51 @@
+{
+ "data": [
+  {
+   "files": [
+    {
+     "filename": "/repo/app/Sources/Alpha/A1.swift",
+     "summary": {
+      "lines": {
+       "count": 100,
+       "covered": 100,
+       "percent": 0
+      }
+     }
+    },
+    {
+     "filename": "/repo/app/Sources/Alpha/A2.swift",
+     "summary": {
+      "lines": {
+       "count": 100,
+       "covered": 50,
+       "percent": 0
+      }
+     }
+    },
+    {
+     "filename": "/repo/app/Sources/Beta/B1.swift",
+     "summary": {
+      "lines": {
+       "count": 100,
+       "covered": 85,
+       "percent": 0
+      }
+     }
+    },
+    {
+     "filename": "/repo/app/Sources/Beta/BetaView.swift",
+     "summary": {
+      "lines": {
+       "count": 50,
+       "covered": 0,
+       "percent": 0
+      }
+     }
+    }
+   ],
+   "totals": {}
+  }
+ ],
+ "type": "llvm.coverage.json.export",
+ "version": "2.0.1"
+}

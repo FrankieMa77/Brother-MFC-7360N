@@ -1,0 +1,60 @@
+#ifndef BROTHER_MFC_SANE_CONFIG_H
+#define BROTHER_MFC_SANE_CONFIG_H
+
+#define PACKAGE "sane-backends"
+#define PACKAGE_NAME "sane-backends"
+#define PACKAGE_VERSION "@SANE_VERSION@"
+#define PACKAGE_STRING "sane-backends @SANE_VERSION@"
+#define VERSION "@SANE_VERSION@"
+#define V_MAJOR @SANE_V_MAJOR@
+#define V_MINOR @SANE_V_MINOR@
+#define SANE_DLL_V_MAJOR @SANE_V_MAJOR@
+#define SANE_DLL_V_MINOR @SANE_V_MINOR@
+#define SANE_DLL_V_BUILD 0
+
+#define PATH_SANE_CONFIG_DIR @SANE_CONFIG_DIR@
+#define PATH_SANE_DATA_DIR "@SANE_DATA_DIR@"
+#define PATH_SANE_LOCK_DIR "/tmp"
+
+#define HAVE_LIBUSB 1
+#define HAVE_LIBJPEG 1
+
+#define HAVE_UNISTD_H 1
+#define HAVE_STDINT_H 1
+#define HAVE_INTTYPES_H 1
+#define HAVE_SYS_TYPES_H 1
+#define HAVE_SYS_IOCTL_H 1
+#define HAVE_SYS_SOCKET_H 1
+#define HAVE_SYS_TIME_H 1
+#define HAVE_SYS_SELECT_H 1
+#define HAVE_SYS_PARAM_H 1
+#define HAVE_NETINET_IN_H 1
+#define HAVE_NETDB_H 1
+#define HAVE_ARPA_INET_H 1
+#define HAVE_LIBGEN_H 1
+#define HAVE_GETOPT_H 1
+#define HAVE_GETOPT_LONG 1
+#define HAVE_GETPASS 1
+#define HAVE_SIGPROCMASK 1
+#define HAVE_SIGACTION 1
+#define HAVE_VSYSLOG 1
+#define HAVE_SYSLOG 1
+#define HAVE_STRDUP 1
+#define HAVE_STRNDUP 1
+#define HAVE_STRSEP 1
+#define HAVE_STRCASESTR 1
+#define HAVE_SNPRINTF 1
+#define HAVE_USLEEP 1
+#define HAVE_SLEEP 1
+#define HAVE_GETENV 1
+#define HAVE_INET_NTOP 1
+#define HAVE_INET_PTON 1
+#define HAVE_GETTIMEOFDAY 1
+#define HAVE_PTHREAD_H 1
+#define USE_PTHREAD 1
+#define HAVE_STRFTIME 1
+#define HAVE_MKDIR 1
+#define HAVE_ATEXIT 1
+#define HAVE_DLOPEN 1
+
+#endif
