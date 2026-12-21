@@ -14,14 +14,18 @@ case "$kind" in
   *) echo "unknown kind: $kind"; exit 2 ;;
 esac
 
-file "$bin" | grep -q "Mach-O 64-bit executable arm64" || { echo "not a thin arm64 executable: $bin"; exit 1; }
-archs="$(lipo -archs "$bin" 2>/dev/null || true)"
-[ "$archs" = "arm64" ] || { echo "unexpected architectures '$archs' in $bin"; exit 1; }
-minos="$(vtool -show-build "$bin" | awk '/minos/ {print $2}')"
-[ "$minos" = "$MIN_OS" ] || { echo "minos $minos for $bin"; exit 1; }
+EXPECTED_ARCHS="arm64 x86_64"
+file "$bin" | grep -q "Mach-O universal binary with 2 architectures" || { echo "not a universal (arm64 + x86_64) executable: $bin"; exit 1; }
+archs="$(lipo -archs "$bin" 2>/dev/null | tr ' ' '\n' | LC_ALL=C sort | xargs || true)"
+[ "$archs" = "$EXPECTED_ARCHS" ] || { echo "unexpected architectures '$archs' in $bin"; exit 1; }
+for arch in $EXPECTED_ARCHS; do
+  file -b "$bin" | grep -q "executable $arch" || { echo "the $arch slice of $bin is not an executable"; exit 1; }
+  minos="$(vtool -arch "$arch" -show-build "$bin" | awk '/minos/ {print $2}')"
+  [ "$minos" = "$MIN_OS" ] || { echo "minos $minos for the $arch slice of $bin"; exit 1; }
+done
 weak="$(nm -m "$bin" | grep "(undefined) weak external" | grep -vE "$allow" || true)"
 [ -z "$weak" ] || { echo "weak imports newer than macOS $MIN_OS in $bin:"; echo "$weak"; exit 1; }
-foreign="$(otool -L "$bin" | tail -n +2 | awk '{print $1}' | grep -vE "^(/usr/lib/|/System/Library/)" || true)"
+foreign="$(otool -L "$bin" | awk '/^\t/ {print $1}' | grep -vE "^(/usr/lib/|/System/Library/)" || true)"
 [ -z "$foreign" ] || { echo "non-system library in $bin: $foreign"; exit 1; }
 codesign --verify --strict "$bin" || { echo "signature invalid: $bin"; exit 1; }
-echo "verified $bin: arm64, macOS $MIN_OS, no new weak imports, system libraries only, signature valid"
+echo "verified $bin: arm64 + x86_64, macOS $MIN_OS, no new weak imports, system libraries only, signature valid"

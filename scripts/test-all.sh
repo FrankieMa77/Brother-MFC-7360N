@@ -7,6 +7,9 @@ REPORT_DIR="${COVERAGE_REPORT_DIR:-$ROOT/build/reports}"
 LOG_DIR="$(mktemp -d)"
 trap 'rm -rf "$LOG_DIR"' EXIT
 mkdir -p "$REPORT_DIR"
+if [ -z "${SDKROOT:-}" ] && [ -s "$ROOT/build/sdk-root" ]; then
+  export SDKROOT="$(cat "$ROOT/build/sdk-root")"
+fi
 
 NATIVE_BINARIES=(mfc7360n-scan rastertobrlaser)
 

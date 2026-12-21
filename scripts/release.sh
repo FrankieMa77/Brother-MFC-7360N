@@ -23,7 +23,7 @@ printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "versio
 
 WORK="$ROOT/build/release-$VERSION"
 DIST="$ROOT/dist"
-DMG_NAME="MFC-Desk-$VERSION-arm64.dmg"
+DMG_NAME="MFC-Desk-$VERSION-universal.dmg"
 SRC_NAME="MFC-Desk-$VERSION-source-with-third-party.tar.xz"
 TESTLOG="$ROOT/build/release-$VERSION-test-all.log"
 SOURCE_DATE_EPOCH=""
@@ -66,7 +66,7 @@ g_check_public() { "$WORK/scripts/check-public.sh"; }
 g_fetch() { "$WORK/scripts/fetch-sources.sh"; }
 
 g_native() {
-  "$WORK/scripts/build-native.sh"
+  MFC_REQUIRE_NASM=1 "$WORK/scripts/build-native.sh"
   local file
   for file in mfc7360n-scan rastertobrlaser Brother-MFC-7360N-MFCDesk.ppd; do
     [ -f "$WORK/build/native/$file" ] || { echo "native build did not produce $file"; return 1; }

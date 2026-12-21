@@ -6,7 +6,6 @@ export PATH="$HOME/.local/bin:$PATH"
 MIN_OS="26.0"
 FILTER_DIR="/Library/Printers/MFCDesk/Filter"
 BUILD="$ROOT/build"
-DEPS="$BUILD/deps"
 OUT="$BUILD/native"
 TESTOUT="$BUILD/native-test"
 START="$(date +%s)"
@@ -43,51 +42,79 @@ printf "%s\n" "$SDK" > "$BUILD/sdk-root"
 "$ROOT/scripts/fetch-sources.sh"
 
 PREFIX_MAP="-ffile-prefix-map=$ROOT=."
+ARCHS=(arm64 x86_64)
 COMMON=(-G Ninja
   -DCMAKE_BUILD_TYPE=Release
-  -DCMAKE_OSX_ARCHITECTURES=arm64
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$MIN_OS"
   -DCMAKE_OSX_SYSROOT="$SDK"
-  -DCMAKE_INSTALL_PREFIX="$DEPS"
-  -DCMAKE_PREFIX_PATH="$DEPS"
   -DCMAKE_C_FLAGS="$PREFIX_MAP"
   -DCMAKE_CXX_FLAGS="$PREFIX_MAP"
   -DCMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/opt/local;/usr/local")
 
+NASM="$(command -v nasm || true)"
+if [ -z "$NASM" ] && [ "${MFC_REQUIRE_NASM:-0}" = 1 ]; then
+  echo "nasm is required for the x86_64 libjpeg-turbo SIMD code; install it with: brew install nasm" >&2
+  exit 1
+fi
+[ -n "$NASM" ] || echo "warning: nasm not found, x86_64 libjpeg-turbo is built without SIMD" >&2
+
+can_run() { arch "-$1" /usr/bin/true 2>/dev/null; }
+
+rm -rf "$OUT" "$TESTOUT"
 mkdir -p "$BUILD" "$OUT" "$TESTOUT"
 
 step() {
-  local name="$1" src="$2"
-  shift 2
-  cmake -S "$src" -B "$BUILD/$name" "${COMMON[@]}" "$@" > "$BUILD/$name.configure.log" 2>&1
-  cmake --build "$BUILD/$name" > "$BUILD/$name.build.log"
-  echo "built $name"
+  local arch="$1" name="$2" src="$3"
+  shift 3
+  local dir="$BUILD/$arch/$name" deps="$BUILD/$arch/deps"
+  cmake -S "$src" -B "$dir" "${COMMON[@]}" -DCMAKE_OSX_ARCHITECTURES="$arch" \
+    -DCMAKE_INSTALL_PREFIX="$deps" -DCMAKE_PREFIX_PATH="$deps" "$@" > "$dir.configure.log" 2>&1
+  cmake --build "$dir" > "$dir.build.log"
+  echo "built $name ($arch)"
 }
 
 install_step() {
-  cmake --install "$BUILD/$1" > "$BUILD/$1.install.log"
+  cmake --install "$BUILD/$1/$2" > "$BUILD/$1/$2.install.log"
 }
 
-step libusb "$ROOT/third_party/libusb-cmake" -DLIBUSB_BUILD_SHARED_LIBS=OFF -DLIBUSB_BUILD_TESTING=OFF -DLIBUSB_BUILD_EXAMPLES=OFF -DLIBUSB_INSTALL_TARGETS=ON
-install_step libusb
-step libjpeg "$ROOT/third_party/libjpeg-turbo" -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_TURBOJPEG=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF
-install_step libjpeg
+for arch in "${ARCHS[@]}"; do
+  mkdir -p "$BUILD/$arch"
+  JPEG_SIMD=()
+  if [ "$arch" = x86_64 ]; then
+    if [ -n "$NASM" ]; then JPEG_SIMD=(-DCMAKE_ASM_NASM_COMPILER="$NASM"); else JPEG_SIMD=(-DWITH_SIMD=OFF); fi
+  fi
+  step "$arch" libusb "$ROOT/third_party/libusb-cmake" -DLIBUSB_BUILD_SHARED_LIBS=OFF -DLIBUSB_BUILD_TESTING=OFF -DLIBUSB_BUILD_EXAMPLES=OFF -DLIBUSB_INSTALL_TARGETS=ON
+  install_step "$arch" libusb
+  step "$arch" libjpeg "$ROOT/third_party/libjpeg-turbo" -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_TURBOJPEG=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF ${JPEG_SIMD[@]+"${JPEG_SIMD[@]}"}
+  install_step "$arch" libjpeg
 
-step sane "$ROOT/sane" -DDEPS_PREFIX="$DEPS"
-install -m 755 "$BUILD/sane/mfc7360n-scan" "$OUT/mfc7360n-scan"
+  step "$arch" sane "$ROOT/sane" -DDEPS_PREFIX="$BUILD/$arch/deps"
+  step "$arch" sane-replay "$ROOT/sane" -DDEPS_PREFIX="$BUILD/$arch/deps" -DSANE_REPLAY=ON
 
-step sane-replay "$ROOT/sane" -DDEPS_PREFIX="$DEPS" -DSANE_REPLAY=ON
-install -m 755 "$BUILD/sane-replay/mfc7360n-scan-replay" "$TESTOUT/mfc7360n-scan-replay"
+  step "$arch" brlaser "$ROOT/third_party/brlaser"
+  if can_run "$arch"; then
+    ctest --test-dir "$BUILD/$arch/brlaser" --output-on-failure > "$BUILD/$arch/brlaser.test.log"
+    echo "brlaser tests passed ($arch)"
+  else
+    echo "brlaser tests skipped ($arch): this Mac cannot run $arch code"
+  fi
+  cmake --build "$BUILD/$arch/brlaser" --target brdecode > /dev/null
+done
 
-step brlaser "$ROOT/third_party/brlaser"
-ctest --test-dir "$BUILD/brlaser" --output-on-failure > "$BUILD/brlaser.test.log"
-echo "brlaser tests passed"
-cmake --build "$BUILD/brlaser" --target brdecode > /dev/null
-install -m 755 "$BUILD/brlaser/rastertobrlaser" "$OUT/rastertobrlaser"
-install -m 755 "$BUILD/brlaser/brdecode" "$TESTOUT/brdecode"
+universal() {
+  local dest="$1" rel="$2" arch inputs=()
+  for arch in "${ARCHS[@]}"; do inputs+=("$BUILD/$arch/$rel"); done
+  lipo -create "${inputs[@]}" -output "$dest"
+  chmod 755 "$dest"
+}
+
+universal "$OUT/mfc7360n-scan" sane/mfc7360n-scan
+universal "$OUT/rastertobrlaser" brlaser/rastertobrlaser
+universal "$TESTOUT/mfc7360n-scan-replay" sane-replay/mfc7360n-scan-replay
+universal "$TESTOUT/brdecode" brlaser/brdecode
 
 mkdir -p "$BUILD/ppd"
-ppdc -d "$BUILD/ppd" "$BUILD/brlaser/brlaser.drv" > "$BUILD/ppd/ppdc.log" 2>&1
+ppdc -d "$BUILD/ppd" "$BUILD/arm64/brlaser/brlaser.drv" > "$BUILD/ppd/ppdc.log" 2>&1
 RASTER_LINE="*cupsFilter: \"application/vnd.cups-raster 33 $FILTER_DIR/rastertobrlaser\""
 COMMAND_LINE="*cupsFilter: \"application/vnd.cups-command 0 $FILTER_DIR/commandtobrpjl\""
 COMMANDS_LINE='*cupsCommands: "ReportLevels ReportStatus"'

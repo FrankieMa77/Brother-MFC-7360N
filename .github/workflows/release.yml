@@ -38,7 +38,7 @@ jobs:
           case "$(xcodebuild -version | head -n 1)" in "Xcode 26."*) ;; *) echo "wrong Xcode"; exit 1 ;; esac
 
       - name: Install build tools
-        run: brew install cmake ninja jq
+        run: brew install cmake ninja jq nasm
 
       - name: Build the release with every gate
         run: scripts/release.sh --skip-adf-trace "$VERSION"
@@ -59,7 +59,7 @@ jobs:
         with:
           name: release-${{ inputs.version }}
           path: |
-            dist/MFC-Desk-${{ inputs.version }}-arm64.dmg
+            dist/MFC-Desk-${{ inputs.version }}-universal.dmg
             dist/MFC-Desk-${{ inputs.version }}-source-with-third-party.tar.xz
             dist/MFC-Desk-${{ inputs.version }}-MANIFEST.txt
             dist/MFC-Desk-${{ inputs.version }}-BUILD.txt

@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- MFC Desk is a universal app for Apple silicon and Intel Macs. `build-native.sh` builds every native component once
+  per architecture and joins the slices with `lipo`; `make-app.sh` builds the Swift products for arm64 and x86_64.
+- The disk image is named `MFC-Desk-<version>-universal.dmg`.
+- `verify-binary.sh` requires both architectures and checks the minimum macOS version of each slice. `make-dmg.sh`
+  also runs the scan helper selftest on the x86_64 slice under Rosetta.
+- The x86_64 libjpeg-turbo uses its SIMD code when `nasm` is installed; `release.sh` requires it. CI installs `nasm`.
+
 ## [1.0.1] - 2026-11-28
 
 - The source builds with Xcode 26 (26.5, Swift 6.3) as well as with later Xcode versions, checked by CI on every push.

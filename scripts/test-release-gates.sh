@@ -52,7 +52,7 @@ make_repo() {
   stub "$dir" build-native 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/build/native"; for f in mfc7360n-scan rastertobrlaser Brother-MFC-7360N-MFCDesk.ppd; do echo x > "$root/build/native/$f"; done'
   stub "$dir" test-all 'if [ -n "${STUB_SKIP:-}" ]; then echo "SKIP ${STUB_SKIP}: no trace"; fi'
   stub "$dir" make-app 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/build/app/MFC Desk.app"; echo hash > "$root/build/app/MANIFEST.txt"'
-  stub "$dir" make-dmg 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/dist"; echo dmg > "$root/dist/MFC-Desk-1.0.0-arm64.dmg"; echo m > "$root/dist/MFC-Desk-1.0.0-MANIFEST.txt"'
+  stub "$dir" make-dmg 'root="$(cd "$(dirname "$0")/.." && pwd)"; mkdir -p "$root/dist"; echo dmg > "$root/dist/MFC-Desk-1.0.0-universal.dmg"; echo m > "$root/dist/MFC-Desk-1.0.0-MANIFEST.txt"'
   stub "$dir" make-source-archive 'mkdir -p "$DIST_DIR"; echo src > "$DIST_DIR/MFC-Desk-$1-source-with-third-party.tar.xz"'
   git -C "$dir" init -q
   git -C "$dir" add -A
@@ -84,7 +84,7 @@ expect_fail "gate 1: untracked file" "gate 1 failed" run_release "$R" 1.0.0
 rm -f "$R/untracked.txt"
 expect_fail "gate 1: version differs from Info.plist" "gate 1 failed" run_release "$R" 1.0.1
 expect_fail "malformed version" "version must look like" run_release "$R" v1
-[ ! -e "$R/dist/MFC-Desk-1.0.1-arm64.dmg" ] && ok "no dmg after refused version" || bad "dmg exists after refused version"
+[ ! -e "$R/dist/MFC-Desk-1.0.1-universal.dmg" ] && ok "no dmg after refused version" || bad "dmg exists after refused version"
 
 R2="$TMP/repo-changelog"
 make_repo "$R2" "## [0.9.0]"
@@ -123,7 +123,7 @@ else
 fi
 
 fake_app() {
-  local dir="$1" arch="${2:-arm64}" minos="${3:-26.0}" selftest_exit="${4:-0}"
+  local dir="$1" arch="${2:-universal}" minos="${3:-26.0}" selftest_exit="${4:-0}"
   local sdk
   sdk="$(xcrun --sdk macosx26.5 --show-sdk-path 2> /dev/null || true)"
   [ -n "$sdk" ] || sdk="$(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX26*.sdk 2> /dev/null | tail -n 1)"
@@ -150,8 +150,10 @@ int main(int argc, char **argv) {
   return 2;
 }
 SRC
-  clang -arch "$arch" -mmacosx-version-min="$minos" -isysroot "$sdk" -o "$app/Contents/MacOS/MFC Desk" "$dir/main.c"
-  clang -arch "$arch" -mmacosx-version-min="$minos" -isysroot "$sdk" -o "$app/Contents/Helpers/mfc7360n-scan" "$dir/helper.c"
+  local archflags=(-arch "$arch")
+  [ "$arch" != universal ] || archflags=(-arch arm64 -arch x86_64)
+  clang "${archflags[@]}" -mmacosx-version-min="$minos" -isysroot "$sdk" -o "$app/Contents/MacOS/MFC Desk" "$dir/main.c"
+  clang "${archflags[@]}" -mmacosx-version-min="$minos" -isysroot "$sdk" -o "$app/Contents/Helpers/mfc7360n-scan" "$dir/helper.c"
   codesign --force --sign - --timestamp=none "$app/Contents/Helpers/mfc7360n-scan" 2> /dev/null
   codesign --force --sign - --timestamp=none "$app/Contents/MacOS/MFC Desk" 2> /dev/null
   codesign --force --sign - --timestamp=none "$app" 2> /dev/null
@@ -163,13 +165,13 @@ build_dmg() { (cd "$1" && SOURCE_DATE_EPOCH=1700000000 "$1/scripts/make-dmg.sh")
 D="$TMP/dmg-good"
 fake_app "$D"
 expect_pass "make-dmg builds and re-verifies the mounted image" build_dmg "$D"
-[ -f "$D/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "dmg present after success" || bad "dmg present after success"
-expect_pass "make-dmg --verify-dmg accepts the good image" "$D/scripts/make-dmg.sh" --verify-dmg "$D/dist/MFC-Desk-1.0.0-arm64.dmg"
+[ -f "$D/dist/MFC-Desk-1.0.0-universal.dmg" ] && ok "dmg present after success" || bad "dmg present after success"
+expect_pass "make-dmg --verify-dmg accepts the good image" "$D/scripts/make-dmg.sh" --verify-dmg "$D/dist/MFC-Desk-1.0.0-universal.dmg"
 expect_fail "make-dmg refuses a missing SOURCE_DATE_EPOCH" "SOURCE_DATE_EPOCH" env -u SOURCE_DATE_EPOCH "$D/scripts/make-dmg.sh"
 
 T="$TMP/dmg-tampered"
 mkdir -p "$T"
-good="$D/dist/MFC-Desk-1.0.0-arm64.dmg"
+good="$D/dist/MFC-Desk-1.0.0-universal.dmg"
 hdiutil convert "$good" -format UDRW -o "$T/rw.dmg" > /dev/null 2>&1
 mkdir -p "$T/mnt"
 hdiutil attach "$T/rw.dmg" -nobrowse -noautoopen -mountpoint "$T/mnt" > /dev/null 2>&1
@@ -182,27 +184,27 @@ B="$TMP/dmg-sig"
 fake_app "$B"
 echo tampered >> "$B/build/app/MFC Desk.app/Contents/Resources/data.txt"
 expect_fail "broken signature is rejected" "" build_dmg "$B"
-[ ! -f "$B/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after broken signature" || bad "dmg exists after broken signature"
+[ ! -f "$B/dist/MFC-Desk-1.0.0-universal.dmg" ] && ok "no dmg after broken signature" || bad "dmg exists after broken signature"
 
 M="$TMP/dmg-manifest"
 fake_app "$M"
 echo "0000000000000000000000000000000000000000000000000000000000000000  ./Contents/Resources/data.txt" > "$M/build/app/MANIFEST.txt"
 expect_fail "manifest mismatch is rejected" "differ from MANIFEST" build_dmg "$M"
-[ ! -f "$M/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after manifest mismatch" || bad "dmg exists after manifest mismatch"
+[ ! -f "$M/dist/MFC-Desk-1.0.0-universal.dmg" ] && ok "no dmg after manifest mismatch" || bad "dmg exists after manifest mismatch"
 
-X="$TMP/dmg-x86"
-fake_app "$X" x86_64
-expect_fail "non-arm64 binary is rejected" "" build_dmg "$X"
-[ ! -f "$X/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after x86_64 binary" || bad "dmg exists after x86_64 binary"
+X="$TMP/dmg-thin"
+fake_app "$X" arm64
+expect_fail "thin arm64-only binary is rejected" "" build_dmg "$X"
+[ ! -f "$X/dist/MFC-Desk-1.0.0-universal.dmg" ] && ok "no dmg after thin arm64 binary" || bad "dmg exists after thin arm64 binary"
 
 O="$TMP/dmg-minos"
-fake_app "$O" arm64 14.0
+fake_app "$O" universal 14.0
 expect_fail "wrong minos is rejected" "minos" build_dmg "$O"
 
 S="$TMP/dmg-selftest"
-fake_app "$S" arm64 26.0 1
+fake_app "$S" universal 26.0 1
 expect_fail "failing helper selftest is rejected" "selftest" build_dmg "$S"
-[ ! -f "$S/dist/MFC-Desk-1.0.0-arm64.dmg" ] && ok "no dmg after failing selftest" || bad "dmg exists after failing selftest"
+[ ! -f "$S/dist/MFC-Desk-1.0.0-universal.dmg" ] && ok "no dmg after failing selftest" || bad "dmg exists after failing selftest"
 
 if grep -qE 'NSBonjourServices|NSLocalNetworkUsageDescription' "$ROOT/app/AppResources/Info.plist"; then bad "Info.plist has Bonjour or local network keys"; else ok "Info.plist has no Bonjour or local network keys"; fi
 [ "$(plutil -extract CFBundleIdentifier raw "$ROOT/app/AppResources/Info.plist")" = "io.github.frankiema77.mfcdesk" ] && ok "bundle identifier" || bad "bundle identifier"

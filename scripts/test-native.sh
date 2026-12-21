@@ -126,16 +126,21 @@ negative_binary_tests() {
   printf 'int mfc_value(void) { return 7; }\n' > "$dir/lib.c"
   printf 'int mfc_value(void);\nint main(void) { return mfc_value() == 7 ? 0 : 1; }\n' > "$dir/dep.c"
   printf 'extern void mfc_newer_api(void) __attribute__((weak_import));\nint main(void) { if (mfc_newer_api) mfc_newer_api(); return 0; }\n' > "$dir/weak.c"
-  local base=(cc -isysroot "$sdk")
-  "${base[@]}" -arch arm64 -mmacosx-version-min=26.0 "$dir/ok.c" -o "$dir/good" 2> /dev/null
-  "${base[@]}" -arch arm64 -arch x86_64 -mmacosx-version-min=26.0 "$dir/ok.c" -o "$dir/fat" 2> /dev/null
-  "${base[@]}" -arch arm64 -mmacosx-version-min=14.0 "$dir/ok.c" -o "$dir/oldmin" 2> /dev/null
-  "${base[@]}" -arch arm64 -mmacosx-version-min=26.0 -dynamiclib "$dir/lib.c" -install_name "$dir/libmfc.dylib" -o "$dir/libmfc.dylib" 2> /dev/null
-  "${base[@]}" -arch arm64 -mmacosx-version-min=26.0 "$dir/dep.c" "$dir/libmfc.dylib" -o "$dir/foreign" 2> /dev/null
-  "${base[@]}" -arch arm64 -mmacosx-version-min=26.0 -Wl,-undefined,dynamic_lookup "$dir/weak.c" -o "$dir/weak" 2> /dev/null
+  local base=(cc -isysroot "$sdk") name
+  local uni=(-arch arm64 -arch x86_64)
+  "${base[@]}" "${uni[@]}" -mmacosx-version-min=26.0 "$dir/ok.c" -o "$dir/good" 2> /dev/null
+  "${base[@]}" -arch arm64 -mmacosx-version-min=26.0 "$dir/ok.c" -o "$dir/thin" 2> /dev/null
+  "${base[@]}" -arch arm64 -mmacosx-version-min=26.0 "$dir/ok.c" -o "$dir/oldmin-arm64" 2> /dev/null
+  "${base[@]}" -arch x86_64 -mmacosx-version-min=14.0 "$dir/ok.c" -o "$dir/oldmin-x86_64" 2> /dev/null
+  lipo -create "$dir/oldmin-arm64" "$dir/oldmin-x86_64" -output "$dir/oldmin" 2> /dev/null
+  "${base[@]}" "${uni[@]}" -mmacosx-version-min=26.0 -dynamiclib "$dir/lib.c" -install_name "$dir/libmfc.dylib" -o "$dir/libmfc.dylib" 2> /dev/null
+  "${base[@]}" "${uni[@]}" -mmacosx-version-min=26.0 "$dir/dep.c" "$dir/libmfc.dylib" -o "$dir/foreign" 2> /dev/null
+  "${base[@]}" "${uni[@]}" -mmacosx-version-min=26.0 -Wl,-undefined,dynamic_lookup "$dir/weak.c" -o "$dir/weak" 2> /dev/null
+  for name in good thin oldmin foreign weak; do
+    [ ! -f "$dir/$name" ] || codesign --force --sign - --timestamp=none "$dir/$name" 2> /dev/null
+  done
   "$ROOT/scripts/verify-binary.sh" "$dir/good" c > /dev/null 2>&1 && pass "verify-binary accepts a clean crafted binary" || fail "verify-binary accepts a clean crafted binary"
-  local name
-  for name in fat oldmin foreign weak; do
+  for name in thin oldmin foreign weak; do
     if [ ! -f "$dir/$name" ]; then fail "verify-binary rejects $name" "crafted binary was not built"; continue; fi
     if "$ROOT/scripts/verify-binary.sh" "$dir/$name" c > "$dir/$name.out" 2>&1; then fail "verify-binary rejects $name" "accepted"; else pass "verify-binary rejects $name ($(head -1 "$dir/$name.out" | cut -c1-60))"; fi
   done

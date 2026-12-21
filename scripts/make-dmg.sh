@@ -51,20 +51,33 @@ verify_app() {
   return 0
 }
 
-selftest_helper() {
-  local helper="$1/Contents/Helpers/mfc7360n-scan" out
+selftest_slice() {
+  local helper="$1" arch="$2" out
   out="$(mktemp)"
-  if ! "$helper" selftest > "$out"; then
+  if ! arch "-$arch" "$helper" selftest > "$out"; then
     rm -f "$out"
-    echo "helper selftest failed"
+    echo "helper selftest failed ($arch)"
     return 1
   fi
   if [ "$(tail -c 4 "$out" | od -An -tx1 | tr -d ' \n')" != "4620320a" ]; then
     rm -f "$out"
-    echo "helper selftest produced an unexpected stream"
+    echo "helper selftest produced an unexpected stream ($arch)"
     return 1
   fi
   rm -f "$out"
+}
+
+selftest_helper() {
+  local helper="$1/Contents/Helpers/mfc7360n-scan" host
+  host="$(uname -m)"
+  selftest_slice "$helper" "$host" || return 1
+  if [ "$host" = arm64 ]; then
+    if arch -x86_64 /usr/bin/true 2> /dev/null; then
+      selftest_slice "$helper" x86_64 || return 1
+    else
+      echo "warning: Rosetta is not installed, the x86_64 helper selftest was skipped" >&2
+    fi
+  fi
 }
 
 verify_dmg() {
@@ -98,7 +111,7 @@ esac
 verify_app "$APP_SRC"
 
 STAGE="$BUILD/dmg-stage"
-DMG="$DIST/MFC-Desk-$VERSION-arm64.dmg"
+DMG="$DIST/MFC-Desk-$VERSION-universal.dmg"
 mkdir -p "$DIST"
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"

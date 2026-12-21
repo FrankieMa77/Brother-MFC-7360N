@@ -30,7 +30,7 @@ jobs:
           case "$sdk" in 26.*) ;; *) echo "wrong SDK major: $sdk"; exit 1 ;; esac
 
       - name: Install build tools
-        run: brew install cmake ninja jq
+        run: brew install cmake ninja jq nasm
 
       - name: Cache third-party sources
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

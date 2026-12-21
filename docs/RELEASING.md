@@ -4,8 +4,8 @@ The scripts never run git write commands and never upload anything. They print w
 
 ## Prerequisites
 
-Apple silicon Mac, Xcode with a macOS 26 SDK (the 27 SDK weak-links `pipe2` and crashes libusb on macOS 26), `cmake`,
-`ninja`, `git`, network access to the upstream sources. Set `SDKROOT` to a macOS 26.x SDK if the default is not one.
+Apple silicon Mac with Rosetta, so the x86_64 slice is tested too, Xcode with a macOS 26 SDK (the 27 SDK weak-links `pipe2` and crashes libusb on macOS 26), `cmake`,
+`ninja`, `nasm` (required for the x86_64 libjpeg-turbo SIMD code), `git`, network access to the upstream sources. Set `SDKROOT` to a macOS 26.x SDK if the default is not one.
 
 ## Build
 

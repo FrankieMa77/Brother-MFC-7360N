@@ -53,8 +53,8 @@ export SDKROOT="$(pick_sdk)"
 cd "$ROOT/app"
 SCRATCH_ARGS=()
 [ -z "${MFC_SCRATCH:-}" ] || SCRATCH_ARGS=(--scratch-path "$MFC_SCRATCH")
-swift build -c release ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
-BIN_DIR="$(swift build -c release --show-bin-path ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"})"
+swift build -c release --arch arm64 --arch x86_64 ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
+BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"})"
 cd "$ROOT"
 
 rm -rf "$ICON_DIR"
@@ -123,4 +123,4 @@ codesign --verify --strict --deep --verbose=2 "$APP"
 
 (cd "$APP" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256) > "$BUILD/app/MANIFEST.txt"
 [ -s "$BUILD/app/MANIFEST.txt" ] || { echo "empty manifest"; exit 1; }
-echo "built $APP: arm64, macOS $MIN_OS+, system libraries only, en/ru keys identical, signature valid, manifest written"
+echo "built $APP: universal (arm64 + x86_64), macOS $MIN_OS+, system libraries only, en/ru keys identical, signature valid, manifest written"

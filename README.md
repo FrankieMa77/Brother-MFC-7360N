@@ -3,7 +3,7 @@
 [![Downloads](https://img.shields.io/github/downloads/FrankieMa77/Brother-MFC-7360N/total?label=downloads)](https://github.com/FrankieMa77/Brother-MFC-7360N/releases)
 [![Latest release](https://img.shields.io/github/v/release/FrankieMa77/Brother-MFC-7360N?label=release)](https://github.com/FrankieMa77/Brother-MFC-7360N/releases/latest)
 ![macOS 26 | 27](https://img.shields.io/badge/macOS-26%20%7C%2027-blue?logo=apple)
-![Apple silicon](https://img.shields.io/badge/Apple%20silicon-arm64-555555)
+![Universal](https://img.shields.io/badge/universal-Apple%20silicon%20%7C%20Intel-555555)
 ![Printer](https://img.shields.io/badge/printer-MFC--7360N%20USB-informational)
 [![CI](https://github.com/FrankieMa77/Brother-MFC-7360N/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankieMa77/Brother-MFC-7360N/actions/workflows/ci.yml)
 [![License: Unlicense](https://img.shields.io/badge/license-Unlicense-green)](LICENSE)
@@ -24,8 +24,8 @@ their owner. This is an independent, free project made for one specific device.
 
 ## What you need
 
-- A Mac with Apple silicon.
-- macOS 26 or 27.
+- A Mac with Apple silicon or an Intel processor. The app is a universal binary.
+- macOS 26 or 27 (macOS 26 on Intel Macs).
 - The Brother MFC-7360N connected with a USB cable.
 
 Not included in version 1.0: sharing the printer over the network, and the SCAN button on the device. Toner and drum
@@ -79,8 +79,8 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Build from source
 
-You need an Apple silicon Mac, Xcode with a macOS 26 SDK (not the 27 SDK: it makes the bundled USB library crash on
-macOS 26), `cmake`, `ninja` and `git`.
+You need a Mac (Apple silicon or Intel), Xcode with a macOS 26 SDK (not the 27 SDK: it makes the bundled USB library crash on
+macOS 26), `cmake`, `ninja`, `nasm` and `git`. The build produces universal (arm64 + x86_64) binaries.
 
 ```
 scripts/build-native.sh
