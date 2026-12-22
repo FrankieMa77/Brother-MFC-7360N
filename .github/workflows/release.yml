@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to build, for example 1.0.1
+        description: Version to build, for example 1.1.0
         required: true
         type: string
 
@@ -38,7 +38,25 @@ jobs:
           case "$(xcodebuild -version | head -n 1)" in "Xcode 26."*) ;; *) echo "wrong Xcode"; exit 1 ;; esac
 
       - name: Install build tools
-        run: brew install cmake ninja jq
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+        run: |
+          for tool in cmake ninja jq nasm; do
+            command -v "$tool" > /dev/null || brew install "$tool"
+          done
+          for tool in cmake ninja jq nasm; do
+            command -v "$tool"
+          done
+
+      - name: Require Rosetta and every slice
+        if: runner.arch == 'ARM64'
+        run: |
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+          arch -x86_64 /usr/bin/true
+          echo "MFC_REQUIRE_ALL_SLICES=1" >> "$GITHUB_ENV"
 
       - name: Build the release with every gate
         run: scripts/release.sh --skip-adf-trace "$VERSION"
@@ -59,9 +77,35 @@ jobs:
         with:
           name: release-${{ inputs.version }}
           path: |
-            dist/MFC-Desk-${{ inputs.version }}-arm64.dmg
+            dist/MFC-Desk-${{ inputs.version }}-universal.dmg
             dist/MFC-Desk-${{ inputs.version }}-source-with-third-party.tar.xz
             dist/MFC-Desk-${{ inputs.version }}-MANIFEST.txt
             dist/MFC-Desk-${{ inputs.version }}-BUILD.txt
             dist/SHA256SUMS
           if-no-files-found: error
+
+  smoke:
+    name: smoke (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26-intel]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Download the disk image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-${{ inputs.version }}
+          path: dist
+
+      - name: Smoke test the disk image
+        run: |
+          set -- dist/*.dmg
+          scripts/smoke-dmg.sh "$1" dist/*-MANIFEST.txt

@@ -33,4 +33,30 @@ The table is printed and written to `build/reports/coverage.txt`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on push and pull request on the `macos-26` arm64 runner with Xcode 26.5 selected through `DEVELOPER_DIR`; it fails when the SDK major is not 26. It calls only repository scripts, caches `third_party` keyed by the hash of `scripts/fetch-sources.sh` and `patches/`, and uploads the coverage report and the disk image as workflow artifacts. If the runner image drops Xcode 26.5, change the path in the workflow.
+`.github/workflows/ci.yml` runs on push and pull request with Xcode 26.5 selected through `DEVELOPER_DIR`; the
+`build` job fails when the SDK major is not 26. It calls only repository scripts, caches `third_party` per runner, and
+uploads the coverage report of each leg. If the runner image drops Xcode 26.5, change the path in the workflow.
+
+| Job | Runner | What it proves |
+|---|---|---|
+| `build` | `macos-26` (Apple silicon) | whole pipeline, both slices must run (Rosetta); uploads the image |
+| `build` | `macos-26-intel` | the whole pipeline natively on Intel, including every Swift test |
+| `smoke` | `macos-15`, `macos-15-intel`, `macos-26-intel` | the image on a machine that did not build it |
+
+The `release` workflow runs the same `smoke` matrix on the release artifact.
+
+## Slice contract
+
+Every native binary is universal (arm64 and x86_64) with minimum macOS 14.0. With `MFC_REQUIRE_ALL_SLICES=1` a test
+run fails if the host cannot execute a slice. Without it, the host runs the slices it can and prints one
+`NOTE: <what> not run for <arch>` line for each slice it could not run. The word "skip" is reserved for the single
+allowed ADF replay line. `release.sh` always sets the variable.
+
+## Scope for 1.1.0
+
+| Area | Covered | Not covered |
+|---|---|---|
+| Apple silicon, macOS 26 | full pipeline, both slices through Rosetta, image smoke test on macOS 15 and 26 | |
+| Intel, macOS 26 and 15 | full pipeline and every Swift test (macOS 26), image smoke test | |
+| macOS 14 | static checks only: `minos 14.0` per slice, imports exist in macOS 14 | any run (no runner exists) |
+| Intel with the printer | | USB scan and print on a real Intel Mac (see the hardware checklist) |

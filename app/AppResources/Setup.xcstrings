@@ -593,6 +593,22 @@
         }
       }
     },
+    "summary.vendorIntelMac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This queue uses the vendor driver, which works on this Mac. Switching to the native driver is optional. The name, presets and default-printer status are kept, the previous driver file is backed up and the vendor software stays installed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта очередь использует драйвер производителя, который работает на этом Mac. Переключение на встроенный драйвер необязательно. Имя, настройки и статус принтера по умолчанию сохраняются, прежний драйвер копируется в резерв, ПО производителя остаётся установленным."
+          }
+        }
+      }
+    },
     "title": {
       "localizations": {
         "en": {

@@ -7,6 +7,9 @@ REPORT_DIR="${COVERAGE_REPORT_DIR:-$ROOT/build/reports}"
 LOG_DIR="$(mktemp -d)"
 trap 'rm -rf "$LOG_DIR"' EXIT
 mkdir -p "$REPORT_DIR"
+if [ -z "${SDKROOT:-}" ] && [ -s "$ROOT/build/sdk-root" ]; then
+  export SDKROOT="$(cat "$ROOT/build/sdk-root")"
+fi
 
 NATIVE_BINARIES=(mfc7360n-scan rastertobrlaser)
 
@@ -78,7 +81,7 @@ verify_all_binaries() {
 [ -x "$ROOT/scripts/check-public.sh" ] && step "check-public" "$ROOT/scripts/check-public.sh"
 [ -x "$ROOT/scripts/test-coverage.sh" ] && step "coverage self-test" "$ROOT/scripts/test-coverage.sh"
 
-step "swift test" env MFC_SCAN_HELPER="$ROOT/build/native/mfc7360n-scan" swift test --package-path "$ROOT/app" --scratch-path "$SCRATCH" --enable-code-coverage
+step "swift test" env MFC_SCAN_HELPER="$ROOT/build/native/mfc7360n-scan" swift test --build-system native --package-path "$ROOT/app" --scratch-path "$SCRATCH" --enable-code-coverage
 
 [ -x "$ROOT/scripts/coverage.sh" ] && step "coverage gates" "$ROOT/scripts/coverage.sh" --scratch-path "$SCRATCH" --report "$REPORT_DIR/coverage.txt"
 [ -x "$ROOT/scripts/test-setup.sh" ] && step "test-setup" "$ROOT/scripts/test-setup.sh"

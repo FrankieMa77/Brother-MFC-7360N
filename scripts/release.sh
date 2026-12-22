@@ -23,10 +23,11 @@ printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "versio
 
 WORK="$ROOT/build/release-$VERSION"
 DIST="$ROOT/dist"
-DMG_NAME="MFC-Desk-$VERSION-arm64.dmg"
+DMG_NAME="MFC-Desk-$VERSION-universal.dmg"
 SRC_NAME="MFC-Desk-$VERSION-source-with-third-party.tar.xz"
 TESTLOG="$ROOT/build/release-$VERSION-test-all.log"
 SOURCE_DATE_EPOCH=""
+export MFC_REQUIRE_ALL_SLICES=1
 
 gate() {
   local number="$1" label="$2" rc

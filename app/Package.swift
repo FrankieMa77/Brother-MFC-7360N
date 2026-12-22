@@ -38,7 +38,7 @@ targets.append(
 
 let package = Package(
     name: "MFCDesk",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v14)],
     products: [
         .executable(name: "MFCDeskApp", targets: ["MFCDeskApp"]),
         .executable(name: "commandtobrpjl", targets: ["commandtobrpjl"]),

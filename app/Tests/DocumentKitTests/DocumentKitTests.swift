@@ -210,6 +210,11 @@ extension DocumentKitSuites {
 
 enum LargePageBudget {
     static let growthBytes: UInt64 = 1_000_000_000
+    #if arch(x86_64)
+    static let time: Duration = .seconds(30)
+    #else
+    static let time: Duration = .seconds(10)
+    #endif
 }
 
 @Suite(.serialized) struct LargePageTests {
@@ -228,7 +233,7 @@ enum LargePageBudget {
             + "time \(elapsed), footprint growth \(footprint.growth / 1_048_576) MB")
         #expect(output.pixelWidth == height && output.pixelHeight == width)
         #expect(footprint.growth < LargePageBudget.growthBytes)
-        #expect(elapsed < .seconds(10))
+        #expect(elapsed < LargePageBudget.time)
     }
 }
 }

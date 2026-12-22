@@ -122,7 +122,7 @@ extension DocumentKitSuites {
 }
 
 extension DocumentKitSuites.LargePageTests {
-    @Test func fullBedPageWithDeskewAndAutoCropStaysUnderTenSeconds() throws {
+    @Test func fullBedPageWithDeskewAndAutoCropStaysWithinTimeBudget() throws {
         let page = Synthetic.rotatedTextPage(angleDegrees: 2, width: 4960, height: 6850, fontSize: 120)
         let jpeg = Synthetic.encode(page, type: .jpeg, dpi: 600, quality: 0.85)
         let start = ContinuousClock.now
@@ -131,7 +131,7 @@ extension DocumentKitSuites.LargePageTests {
         }
         let elapsed = start.duration(to: .now)
         print("P3 600dpi deskew+autocrop: \(output.pixelWidth)x\(output.pixelHeight) in \(elapsed), footprint growth \(footprint.growth / 1_048_576) MB")
-        #expect(elapsed < .seconds(10))
+        #expect(elapsed < DocumentKitSuites.LargePageBudget.time)
         #expect(footprint.growth < DocumentKitSuites.LargePageBudget.growthBytes)
     }
 }

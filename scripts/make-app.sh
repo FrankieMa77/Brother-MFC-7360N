@@ -8,7 +8,7 @@ BUILD="$ROOT/build"
 NATIVE="$BUILD/native"
 APP="$BUILD/app/$APP_NAME.app"
 ICON_DIR="$BUILD/app-icon"
-MIN_OS="26.0"
+MIN_OS="14.0"
 
 if [ -z "${DEVELOPER_DIR:-}" ] && [ -d "$HOME/Applications/Xcode.app/Contents/Developer" ]; then
   export DEVELOPER_DIR="$HOME/Applications/Xcode.app/Contents/Developer"
@@ -53,8 +53,22 @@ export SDKROOT="$(pick_sdk)"
 cd "$ROOT/app"
 SCRATCH_ARGS=()
 [ -z "${MFC_SCRATCH:-}" ] || SCRATCH_ARGS=(--scratch-path "$MFC_SCRATCH")
-swift build -c release ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
-BIN_DIR="$(swift build -c release --show-bin-path ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"})"
+SLICE_DIR="$BUILD/app-slices"
+rm -rf "$SLICE_DIR"
+mkdir -p "$SLICE_DIR"
+for arch in arm64 x86_64; do
+  swift build -c release --build-system native --arch "$arch" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
+  bin_dir="$(swift build -c release --build-system native --arch "$arch" --show-bin-path ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"})"
+  for product in MFCDeskApp commandtobrpjl; do
+    mkdir -p "$SLICE_DIR/$arch"
+    cp "$bin_dir/$product" "$SLICE_DIR/$arch/$product"
+  done
+done
+BIN_DIR="$SLICE_DIR/universal"
+mkdir -p "$BIN_DIR"
+for product in MFCDeskApp commandtobrpjl; do
+  lipo -create "$SLICE_DIR/arm64/$product" "$SLICE_DIR/x86_64/$product" -output "$BIN_DIR/$product"
+done
 cd "$ROOT"
 
 rm -rf "$ICON_DIR"
@@ -123,4 +137,4 @@ codesign --verify --strict --deep --verbose=2 "$APP"
 
 (cd "$APP" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256) > "$BUILD/app/MANIFEST.txt"
 [ -s "$BUILD/app/MANIFEST.txt" ] || { echo "empty manifest"; exit 1; }
-echo "built $APP: arm64, macOS $MIN_OS+, system libraries only, en/ru keys identical, signature valid, manifest written"
+echo "built $APP: universal (arm64 + x86_64), macOS $MIN_OS+, system libraries only, en/ru keys identical, signature valid, manifest written"

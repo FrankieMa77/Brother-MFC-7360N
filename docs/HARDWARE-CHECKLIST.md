@@ -15,6 +15,19 @@ hardware run. The release notes therefore say "tested on macOS 26" and nothing a
 | 15 (USB traces) | gray flatbed replay trace required; document feeder trace optional |
 | 1, 5 to 14 | not run on hardware for 1.0.0; automated tests only where a test exists |
 
+## Scope for 1.1.0
+
+1.1.0 is a universal app with macOS 14 as the minimum. Automated runs cover macOS 15 and 26 on Apple silicon and
+Intel runners (build, tests, and opening the image). Nothing ran on macOS 14, and no run on an Intel Mac had the
+printer attached. Run the items below on those two setups when you have them, and record each macOS version and
+processor; the release notes state exactly which were covered.
+
+| Setup | Items | 1.1.0 status |
+|---|---|---|
+| Intel Mac, printer on USB | 1 to 14 | not run by the project; reported by users only |
+| Any Mac on macOS 14 | 1, 2, 3, 8, 9, 12 | not run |
+| Apple silicon, macOS 26 | 1 to 14 | as for 1.0.1 (scan checked on hardware, the rest by automated tests) |
+
 ## Items
 
 1. Download the dmg in a browser, drag to Applications, first launch: record the exact Gatekeeper wording and steps.

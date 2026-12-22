@@ -204,6 +204,11 @@ struct Pipe3 {
         return result
     }
 
+    mutating func closeBackWriter() {
+        close(back[1])
+        back[1] = -1
+    }
+
     func closeAll() {
         for fd in device + back + error where fd >= 0 { close(fd) }
     }
@@ -241,10 +246,10 @@ struct Pipe3 {
     }
 
     @Test func zeroLengthReadsAreIdle() throws {
-        let pipes = Pipe3()
+        var pipes = Pipe3()
         defer { pipes.closeAll() }
         CommandFilter.writeAll(pipes.back[1], try fixtureData().prefix(300))
-        close(pipes.back[1])
+        pipes.closeBackWriter()
         let started = Date()
         CommandFilter.run(commands: "ReportStatus\n", device: pipes.device[1], back: pipes.back[0],
                           error: pipes.error[1], now: clock)
@@ -270,7 +275,7 @@ struct Pipe3 {
     @Test func closedBackChannelReportsNothing() {
         let pipes = Pipe3()
         defer { pipes.closeAll() }
-        let code = CommandFilter.run(commands: "ReportLevels\n", device: pipes.device[1], back: 987,
+        let code = CommandFilter.run(commands: "ReportLevels\n", device: pipes.device[1], back: Int32.max,
                                      error: pipes.error[1], now: clock)
         #expect(code == 0)
         #expect(pipes.drain(pipes.error[0]).isEmpty)

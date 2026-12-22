@@ -80,7 +80,8 @@ import Testing
         }
         defer { server.stop() }
         let ppd = try Fixtures.ppd()
-        let store = CUPSDefaultsStore(launcher: FakeLauncher(), localSocketPath: server.path, ppdProvider: { _ in ppd })
+        let store = CUPSDefaultsStore(launcher: FakeLauncher(), localSocketPath: server.path,
+                                    ppdFileReader: { _ in nil }, ppdProvider: { _ in ppd })
         #expect(try await store.localQueues() == [LocalQueue(
             name: "Brother_MFC_7360N", deviceURI: CUPSFixtures.hostQueue.uri, makeAndModel: CUPSFixtures.hostQueue.model)])
     }

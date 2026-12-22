@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import MFCCore
-import Synchronization
 import UniformTypeIdentifiers
 
 enum TestImage {
@@ -52,7 +51,7 @@ final class FakeScanner: ScannerClient {
     let platenScript: Script
     let blankIndices: Set<Int>
     let feederScript: Script
-    let requests = Mutex<[ScanRequest]>([])
+    let requests = LockedValue<[ScanRequest]>([])
 
     init(capabilities: ScannerCapabilities = FakeScanner.defaultCapabilities, platen: Script = .pages(1),
          feeder: Script = .pages(4), blank: Set<Int> = []) {
@@ -111,7 +110,7 @@ final class FakeScanner: ScannerClient {
 }
 
 final class FakeProcessor: PageProcessor {
-    let calls = Mutex<[Adjustments]>([])
+    let calls = LockedValue<[Adjustments]>([])
 
     func isBlank(_ pageData: Data, sensitivity: Double) -> Bool {
         pageData == TestImage.blank
@@ -141,7 +140,7 @@ struct PrintCall: Sendable {
 struct FakePrinterError: Error {}
 
 final class FakePrinter: PrinterClient {
-    let calls = Mutex<[PrintCall]>([])
+    let calls = LockedValue<[PrintCall]>([])
 
     func attributes() async throws -> PrinterAttributes { throw FakePrinterError() }
     func jobs(which: JobFilter) async throws -> [PrintJob] { [] }
@@ -156,7 +155,7 @@ final class FakePrinter: PrinterClient {
 }
 
 final class FakeWriter: DocumentWriter {
-    let calls = Mutex<[WriteCall]>([])
+    let calls = LockedValue<[WriteCall]>([])
 
     func write(_ pages: [ProcessedPage], as format: OutputFormat, options: DocumentOptions, to directory: URL,
                name: String) async throws -> [URL] {

@@ -6,8 +6,8 @@ APP_NAME="MFC Desk"
 BUILD="$ROOT/build"
 DIST="$ROOT/dist"
 APP_SRC="$BUILD/app/$APP_NAME.app"
-MANIFEST="$BUILD/app/MANIFEST.txt"
-VERSION="$(plutil -extract CFBundleShortVersionString raw "$ROOT/app/AppResources/Info.plist")"
+MANIFEST="${MFC_MANIFEST:-$BUILD/app/MANIFEST.txt}"
+VERSION="$(plutil -extract CFBundleShortVersionString raw "$ROOT/app/AppResources/Info.plist" 2> /dev/null || true)"
 MNT=""
 PARTIAL=""
 
@@ -51,20 +51,36 @@ verify_app() {
   return 0
 }
 
-selftest_helper() {
-  local helper="$1/Contents/Helpers/mfc7360n-scan" out
+selftest_slice() {
+  local helper="$1" arch="$2" out
   out="$(mktemp)"
-  if ! "$helper" selftest > "$out"; then
+  if ! arch "-$arch" "$helper" selftest > "$out"; then
     rm -f "$out"
-    echo "helper selftest failed"
+    echo "helper selftest failed ($arch)"
     return 1
   fi
   if [ "$(tail -c 4 "$out" | od -An -tx1 | tr -d ' \n')" != "4620320a" ]; then
     rm -f "$out"
-    echo "helper selftest produced an unexpected stream"
+    echo "helper selftest produced an unexpected stream ($arch)"
     return 1
   fi
   rm -f "$out"
+}
+
+selftest_helper() {
+  local helper="$1/Contents/Helpers/mfc7360n-scan" host
+  host="$(uname -m)"
+  selftest_slice "$helper" "$host" || return 1
+  local other=arm64
+  [ "$host" != arm64 ] || other=x86_64
+  if arch "-$other" /usr/bin/true 2> /dev/null; then
+    selftest_slice "$helper" "$other" || return 1
+  elif [ "${MFC_REQUIRE_ALL_SLICES:-0}" = 1 ]; then
+    echo "helper selftest cannot run the $other slice on this host"
+    return 1
+  else
+    echo "NOTE: helper selftest not run for $other"
+  fi
 }
 
 verify_dmg() {
@@ -94,11 +110,12 @@ case "$SOURCE_DATE_EPOCH" in
   ''|*[!0-9]*) echo "SOURCE_DATE_EPOCH must be an integer"; exit 2 ;;
 esac
 
+[ -n "$VERSION" ] || { echo "cannot read the version from Info.plist"; exit 1; }
 [ -d "$APP_SRC" ] || { echo "missing app: $APP_SRC"; exit 1; }
 verify_app "$APP_SRC"
 
 STAGE="$BUILD/dmg-stage"
-DMG="$DIST/MFC-Desk-$VERSION-arm64.dmg"
+DMG="$DIST/MFC-Desk-$VERSION-universal.dmg"
 mkdir -p "$DIST"
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
@@ -122,7 +139,8 @@ macOS asks you to confirm it once.
 1. Open MFC Desk. When macOS says it could not verify the app, choose "Done".
 2. Open System Settings > Privacy & Security and scroll down to "Security".
 3. Click "Open Anyway" next to MFC Desk, enter your password, then click "Open".
-Control-click > Open no longer works for this on recent macOS versions.
+On macOS 15 and later, Control-click > Open no longer works for this.
+On macOS 14 it still does.
 Advanced alternative, in Terminal:
   xattr -dr com.apple.quarantine "/Applications/MFC Desk.app"
 
@@ -156,7 +174,8 @@ MFC Desk бесплатно и не подписано платной учётн
    прокрутите вниз до раздела "Безопасность".
 3. Нажмите "Всё равно открыть" рядом с MFC Desk, введите пароль и нажмите
    "Открыть".
-Control-клик > Открыть в новых версиях macOS для этого больше не работает.
+В macOS 15 и новее Control-клик > Открыть для этого больше не работает.
+В macOS 14 он ещё работает.
 Для опытных пользователей, в Терминале:
   xattr -dr com.apple.quarantine "/Applications/MFC Desk.app"
 

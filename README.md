@@ -2,8 +2,8 @@
 
 [![Downloads](https://img.shields.io/github/downloads/FrankieMa77/Brother-MFC-7360N/total?label=downloads)](https://github.com/FrankieMa77/Brother-MFC-7360N/releases)
 [![Latest release](https://img.shields.io/github/v/release/FrankieMa77/Brother-MFC-7360N?label=release)](https://github.com/FrankieMa77/Brother-MFC-7360N/releases/latest)
-![macOS 26 | 27](https://img.shields.io/badge/macOS-26%20%7C%2027-blue?logo=apple)
-![Apple silicon](https://img.shields.io/badge/Apple%20silicon-arm64-555555)
+![macOS 14 or later](https://img.shields.io/badge/macOS-14%20or%20later-blue?logo=apple)
+![Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%7C%20Intel-universal-555555)
 ![Printer](https://img.shields.io/badge/printer-MFC--7360N%20USB-informational)
 [![CI](https://github.com/FrankieMa77/Brother-MFC-7360N/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankieMa77/Brother-MFC-7360N/actions/workflows/ci.yml)
 [![License: Unlicense](https://img.shields.io/badge/license-Unlicense-green)](LICENSE)
@@ -24,11 +24,11 @@ their owner. This is an independent, free project made for one specific device.
 
 ## What you need
 
-- A Mac with Apple silicon.
-- macOS 26 or 27.
+- A Mac with Apple silicon or an Intel processor. The app is a universal binary.
+- macOS 14 or later.
 - The Brother MFC-7360N connected with a USB cable.
 
-Not included in version 1.0: sharing the printer over the network, and the SCAN button on the device. Toner and drum
+Not included in version 1.1: sharing the printer over the network, and the SCAN button on the device. Toner and drum
 levels are estimates, not sensor readings.
 
 ## Install
@@ -45,8 +45,8 @@ MFC Desk is free and is not signed with a paid Apple developer account, so macOS
 2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
 3. Click **Open Anyway** next to MFC Desk, enter your password, then click **Open**.
 
-Control-click > Open no longer bypasses this on recent macOS versions. If you are comfortable with Terminal, you can
-instead run `xattr -dr com.apple.quarantine "/Applications/MFC Desk.app"`.
+On macOS 14, Control-click > Open still works as a shortcut. From macOS 15 it no longer bypasses this. If you are
+comfortable with Terminal, you can instead run `xattr -dr com.apple.quarantine "/Applications/MFC Desk.app"`.
 
 ## Your first scan
 
@@ -79,8 +79,10 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Build from source
 
-You need an Apple silicon Mac, Xcode with a macOS 26 SDK (not the 27 SDK: it makes the bundled USB library crash on
-macOS 26), `cmake`, `ninja` and `git`.
+You need a Mac (Apple silicon or Intel), Xcode with a macOS 26 SDK (not the 27 SDK: it makes the bundled USB
+library crash on macOS 26), `cmake`, `ninja`, `nasm` and `git`. The build produces universal (arm64 + x86_64)
+binaries that run on macOS 14 or later. A release build on an Apple silicon Mac also needs Rosetta, so the x86_64
+slice is tested too.
 
 ```
 scripts/build-native.sh
@@ -94,11 +96,11 @@ the print filter and the printer description. `make-app.sh` assembles and signs 
 To produce the release image from a clean commit:
 
 ```
-scripts/release.sh 1.0.1
+scripts/release.sh 1.1.0
 ```
 
 Published images are built by the `release` workflow on GitHub with Xcode 26.5 and the macOS 26 SDK, which runs this
-script.
+script. The workflow then opens the finished image on macOS 15 and 26, on Apple silicon and Intel runners.
 
 It runs every check in order, stops at the first failure, builds the `.dmg` and the source archive, writes
 `SHA256SUMS`, and prints the git and GitHub commands for you to run. It never runs them itself. Inputs are pinned and

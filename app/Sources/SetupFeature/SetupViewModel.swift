@@ -21,11 +21,25 @@ public final class SetupViewModel {
 
     private let dependencies: SetupDependencies
     private let onFinish: @MainActor (SetupOutcome) -> Void
+    private let nativeIntel: Bool
     private var reported = false
 
-    public init(dependencies: SetupDependencies, onFinish: @escaping @MainActor (SetupOutcome) -> Void = { _ in }) {
+    public init(dependencies: SetupDependencies, nativeIntel: Bool = SetupViewModel.runsNativelyOnIntel,
+                onFinish: @escaping @MainActor (SetupOutcome) -> Void = { _ in }) {
         self.dependencies = dependencies
+        self.nativeIntel = nativeIntel
         self.onFinish = onFinish
+    }
+
+    public static var runsNativelyOnIntel: Bool {
+        #if arch(x86_64)
+        var translated: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        let status = sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0)
+        return status != 0 || translated == 0
+        #else
+        return false
+        #endif
     }
 
     public var candidates: [SetupQueue] { state?.candidates ?? [] }
@@ -52,7 +66,7 @@ public final class SetupViewModel {
         guard let queue = selected else { return needsSelection ? "summary.pick" : "summary.none" }
         switch queue.driver {
         case .none: return "summary.none"
-        case .vendorIntel: return "summary.vendor"
+        case .vendorIntel: return nativeIntel ? "summary.vendorIntelMac" : "summary.vendor"
         case .other: return "summary.other"
         case .native: return offers.contains(.update) ? "summary.nativeOlder" : "summary.nativeCurrent"
         }

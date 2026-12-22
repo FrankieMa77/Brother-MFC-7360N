@@ -44,14 +44,14 @@ private let otherPPD = "*cupsFilter: \"application/vnd.cups-raster 33 /Library/P
 private let nativePPD = "*cupsFilter: \"application/vnd.cups-raster 33 /Library/Printers/MFCDesk/Filter/rastertobrlaser\""
 
 @MainActor
-private func make(queues: [RawQueue], receipt: SetupReceipt? = nil, runner: Runner = Runner(), os: Int = 26,
+private func make(queues: [RawQueue], receipt: SetupReceipt? = nil, runner: Runner = Runner(), os: Int = 26, nativeIntel: Bool = false,
                   onFinish: @escaping @MainActor (SetupOutcome) -> Void = { _ in }) -> (SetupViewModel, Runner, Box) {
     let box = Box(queues)
     let dependencies = SetupDependencies(
         inspector: SetupInspector(source: Source(box: box), receipts: Receipts(receipt: receipt), bundledVersion: "1.0.0", osMajor: os),
         executor: SetupExecutor(runner: runner, scriptPath: "/s/setup.sh", prompt: "p")
     )
-    return (SetupFeature.makeViewModel(dependencies, onFinish: onFinish), runner, box)
+    return (SetupViewModel(dependencies: dependencies, nativeIntel: nativeIntel, onFinish: onFinish), runner, box)
 }
 
 @Suite @MainActor struct SetupViewModelTests {
@@ -88,6 +88,25 @@ private func make(queues: [RawQueue], receipt: SetupReceipt? = nil, runner: Runn
         await model.confirm()
         #expect(model.phase == .finished(.switchQueue))
         #expect(await runner.sources.count == 1)
+    }
+
+    @Test func vendorQueueOnNativeIntelDropsTheRosettaWording() async {
+        let (model, _, _) = make(queues: [RawQueue(name: "Brother_MFC_7360N", deviceURI: uri, ppd: vendorPPD)], nativeIntel: true)
+        await model.load()
+        #expect(model.offers == [.switchQueue])
+        #expect(model.summaryKey == "summary.vendorIntelMac")
+        #expect(model.summary == "summary.vendorIntelMac")
+    }
+
+    @Test func nativeIntelDetectionMatchesTheBuildArchitecture() {
+        #if arch(x86_64)
+        var translated: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        let status = sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0)
+        #expect(SetupViewModel.runsNativelyOnIntel == (status != 0 || translated == 0))
+        #else
+        #expect(!SetupViewModel.runsNativelyOnIntel)
+        #endif
     }
 
     @Test func otherQueueNamesCurrentDriverAndNeverRunsAutomatically() async {
@@ -285,7 +304,7 @@ private func make(queues: [RawQueue], receipt: SetupReceipt? = nil, runner: Runn
 
     private static let usedKeys: [String] = [
         "title", "loading", "working", "prompt", "driver.unknown", "summary.pick", "summary.none", "summary.vendor",
-        "summary.other", "summary.nativeOlder", "summary.nativeCurrent", "confirm.switch", "confirm.uninstall",
+        "summary.vendorIntelMac", "summary.other", "summary.nativeOlder", "summary.nativeCurrent", "confirm.switch", "confirm.uninstall",
         "confirm.uninstall.restore27", "picker.title", "action.create", "action.switch", "action.update",
         "action.uninstall", "action.close", "action.cancel", "action.continue", "action.retry", "action.done",
         "done.install", "done.uninstall", "error.inspect", "error.invalidInput", "error.unknown.detail",

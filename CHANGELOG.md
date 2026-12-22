@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.1.0] - 2026-12-22
+
+- MFC Desk is a universal app for Apple silicon and Intel Macs. The minimum is macOS 14 for both architectures
+  (it was macOS 26).
+- `build-native.sh` builds every native component once per architecture with a macOS 14 deployment target and joins
+  the slices with `lipo`; `make-app.sh` builds the Swift products once per architecture and joins them the same way.
+- The disk image is named `MFC-Desk-<version>-universal.dmg`.
+- `verify-binary.sh` requires both architectures, checks the minimum macOS version of each slice and rejects build
+  paths inside binaries. `make-dmg.sh` runs the scan helper selftest on every slice.
+- Release builds fail closed: `MFC_REQUIRE_ALL_SLICES=1` makes every slice run, and `nasm` is always required for the
+  x86_64 libjpeg-turbo SIMD code.
+- CI builds and tests on an Apple silicon runner (with Rosetta) and on an Intel runner. A new `smoke` job opens the
+  built image on macOS 15 and 26, on Apple silicon and Intel runners, through `scripts/smoke-dmg.sh`.
+- The setup summary no longer says the vendor driver needs Rosetta on an Intel Mac.
+- Universal build contributed by [maxxer](https://github.com/maxxer) (pull request #2).
+
 ## [1.0.1] - 2026-11-28
 
 - The source builds with Xcode 26 (26.5, Swift 6.3) as well as with later Xcode versions, checked by CI on every push.
