@@ -17,9 +17,9 @@ hardware run. The release notes therefore say "tested on macOS 26" and nothing a
 
 ## Scope for 1.1.0
 
-1.1.0 is a universal app with macOS 14 as the minimum. Automated runs cover macOS 15 and 26 on Apple silicon and
-Intel runners (build, tests, and opening the image). Nothing ran on macOS 14, and no run on an Intel Mac had the
-printer attached. Run the items below on those two setups when you have them, and record each macOS version and
+1.1.0 is a universal app with macOS 14 as the minimum. Automated runs cover macOS 26 on Apple silicon and macOS 15
+and 26 on Intel runners (build, tests, and opening the image). Nothing ran on macOS 14, and no run on an Intel Mac
+had the printer attached. Run the items below on those two setups when you have them, and record each macOS version and
 processor; the release notes state exactly which were covered.
 
 | Setup | Items | 1.1.0 status |

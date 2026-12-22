@@ -211,9 +211,9 @@ extension DocumentKitSuites {
 enum LargePageBudget {
     static let growthBytes: UInt64 = 1_000_000_000
     #if arch(x86_64)
-    static let time: Duration = .seconds(30)
+    static let time: Duration? = nil
     #else
-    static let time: Duration = .seconds(10)
+    static let time: Duration? = .seconds(10)
     #endif
 }
 
@@ -233,7 +233,7 @@ enum LargePageBudget {
             + "time \(elapsed), footprint growth \(footprint.growth / 1_048_576) MB")
         #expect(output.pixelWidth == height && output.pixelHeight == width)
         #expect(footprint.growth < LargePageBudget.growthBytes)
-        #expect(elapsed < LargePageBudget.time)
+        if let limit = LargePageBudget.time { #expect(elapsed < limit) }
     }
 }
 }

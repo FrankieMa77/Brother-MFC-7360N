@@ -104,7 +104,8 @@ scripts/release.sh 1.1.0
 ```
 
 Published images are built by the `release` workflow on GitHub with Xcode 26.5 and the macOS 26 SDK, which runs this
-script. The workflow then opens the finished image on macOS 15 (Apple silicon and Intel) and macOS 26 (Intel).
+script. The workflow then opens the finished image on the Apple silicon build machine (macOS 26) and on macOS 15 and
+26 Intel machines.
 
 It runs every check in order, stops at the first failure, builds the `.dmg` and the source archive, writes
 `SHA256SUMS`, and prints the git and GitHub commands for you to run. It never runs them itself. Inputs are pinned and

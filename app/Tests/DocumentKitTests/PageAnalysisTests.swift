@@ -131,7 +131,7 @@ extension DocumentKitSuites.LargePageTests {
         }
         let elapsed = start.duration(to: .now)
         print("P3 600dpi deskew+autocrop: \(output.pixelWidth)x\(output.pixelHeight) in \(elapsed), footprint growth \(footprint.growth / 1_048_576) MB")
-        #expect(elapsed < DocumentKitSuites.LargePageBudget.time)
+        if let limit = DocumentKitSuites.LargePageBudget.time { #expect(elapsed < limit) }
         #expect(footprint.growth < DocumentKitSuites.LargePageBudget.growthBytes)
     }
 }

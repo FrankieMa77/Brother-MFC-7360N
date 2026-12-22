@@ -46,8 +46,9 @@ There is no skip flag. The one exception is `--skip-adf-trace`, which accepts ex
 The `release` workflow runs `release.sh --skip-adf-trace <version>` on a `macos-26` runner with Xcode 26.5 and the
 macOS 26 SDK, after it has checked that Rosetta works (and installed it if not), and uploads the dmg, the source
 archive, `SHA256SUMS`, `MANIFEST.txt` and a `BUILD.txt` with the toolchain as the artifact `release-<version>`.
-Then the `smoke` job downloads that artifact, the exact image that ships, and runs `scripts/smoke-dmg.sh` on
-`macos-15`, `macos-15-intel` and `macos-26-intel`. The workflow has read-only access and publishes nothing.
+It runs `scripts/smoke-dmg.sh` on that image on the build machine. Then the `smoke` job downloads the artifact, the
+exact image that ships, and runs `scripts/smoke-dmg.sh` on `macos-15-intel` and `macos-26-intel`. The workflow has
+read-only access and publishes nothing.
 
 If Rosetta cannot be installed on the runner, the release build has to move to two legs: arm64 slice checks on
 `macos-26` and x86_64 on `macos-26-intel`, with the same contract.
@@ -78,6 +79,6 @@ Inputs are pinned and packaging is deterministic (fixed timestamps from the comm
 |---|---|---|
 | Full pipeline, arm64 host, both slices (Rosetta) | `macos-26` | |
 | Full pipeline, every Swift test, natively on x86_64 | `macos-26-intel` | |
-| Open the shipped image, filter and helper run, app stays alive | `macos-15`, `macos-15-intel`, `macos-26-intel` | |
+| Open the shipped image, filter and helper run, app stays alive | `macos-26` (build machine), `macos-15-intel`, `macos-26-intel` | |
 | macOS 14 | nothing: GitHub retired its macOS 14 runners | static checks only (`minos 14.0`, symbols) |
 | Printer on a real Intel Mac | the hardware checklist | no automated run |

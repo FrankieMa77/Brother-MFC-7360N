@@ -39,9 +39,9 @@ uploads the coverage report of each leg. If the runner image drops Xcode 26.5, c
 
 | Job | Runner | What it proves |
 |---|---|---|
-| `build` | `macos-26` (Apple silicon) | whole pipeline, both slices must run (Rosetta); uploads the image |
+| `build` | `macos-26` (Apple silicon) | whole pipeline, both slices must run (Rosetta); image smoke test; uploads the image |
 | `build` | `macos-26-intel` | the whole pipeline natively on Intel, including every Swift test |
-| `smoke` | `macos-15`, `macos-15-intel`, `macos-26-intel` | the image on a machine that did not build it |
+| `smoke` | `macos-15-intel`, `macos-26-intel` | the image on a machine that did not build it |
 
 The `release` workflow runs the same `smoke` matrix on the release artifact.
 
@@ -56,7 +56,7 @@ allowed ADF replay line. `release.sh` always sets the variable.
 
 | Area | Covered | Not covered |
 |---|---|---|
-| Apple silicon, macOS 26 | full pipeline, both slices through Rosetta, image smoke test on macOS 15 and 26 | |
+| Apple silicon, macOS 26 | full pipeline, both slices through Rosetta, image smoke test on macOS 26 | |
 | Intel, macOS 26 and 15 | full pipeline and every Swift test (macOS 26), image smoke test | |
 | macOS 14 | static checks only: `minos 14.0` per slice, imports exist in macOS 14 | any run (no runner exists) |
 | Intel with the printer | | USB scan and print on a real Intel Mac (see the hardware checklist) |
