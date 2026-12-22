@@ -5,6 +5,8 @@
 - CI smoke-tests the image on the Apple silicon build machine instead of a separate macOS 15 Apple silicon runner,
   which GitHub often could not provide. The Intel smoke tests on macOS 15 and 26 stay.
 - Tag pushes no longer start a second CI run for a commit that already has one.
+- A `retry` workflow re-runs a `ci` or `release` run, up to three times, when GitHub cancelled jobs because no macOS
+  runner was free. It never retries a run with a failed job or a run that a newer one replaced.
 - The large-page tests print their time on Intel instead of failing on it: on shared Intel runners the same work took
   between 9 and 33 seconds. The 10-second limit stays on Apple silicon.
 

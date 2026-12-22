@@ -45,6 +45,10 @@ uploads the coverage report of each leg. If the runner image drops Xcode 26.5, c
 
 The `release` workflow runs the same `smoke` matrix on the release artifact.
 
+GitHub sometimes cancels macOS jobs, mostly on Apple silicon, because no runner became free. The `retry` workflow
+re-runs such a `ci` or `release` run up to three times. It does nothing when a job failed or when a newer run on the
+same branch exists.
+
 ## Slice contract
 
 Every native binary is universal (arm64 and x86_64) with minimum macOS 14.0. With `MFC_REQUIRE_ALL_SLICES=1` a test
