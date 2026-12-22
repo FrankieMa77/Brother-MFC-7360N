@@ -26,11 +26,15 @@ Author: FrankieMa77 - https://github.com/FrankieMa77/Brother-MFC-7360N
 
 Apple silicon or Intel Mac, macOS 14 or later, the printer connected with USB.
 
-Tested: every automated test ran natively on Apple silicon and on Intel, and the finished image was verified and the
-app launched on macOS 15 and 26 on Apple silicon and Intel test machines, and on macOS 27 on Apple silicon. With the
-printer on USB of an Apple silicon Mac, both the Apple silicon and the Intel code (under Rosetta) detected the scanner,
-and a recorded flatbed scan gave identical images with both. Not tested yet: macOS 14, and scanning or printing on a
-real Intel Mac. Reports are welcome in the issues.
+Tested: the automated tests ran natively on Apple silicon and on Intel (macOS 26). The release image was verified and
+the app launched on macOS 15 and 26 on Intel (GitHub's build machines, without a printer), and on macOS 27 on Apple
+silicon, natively and under Rosetta. With the printer on USB of an Apple silicon Mac, both the Apple silicon and the
+Intel code (under Rosetta) detected the scanner, and a recorded flatbed scan gave identical images with both. Not
+tested yet: macOS 14, macOS 15 on Apple silicon, and scanning or printing on a real Intel Mac.
+
+**Disclaimer:** MFC Desk has been tested with the printer only on Apple silicon Macs. On Intel Macs only automated
+checks have run so far. It is expected to work, but this is not confirmed yet. If you use it on an Intel Mac, please
+report what you find in the issues.
 
 ## Install
 

@@ -28,6 +28,10 @@ their owner. This is an independent, free project made for one specific device.
 - macOS 14 or later.
 - The Brother MFC-7360N connected with a USB cable.
 
+**Disclaimer:** MFC Desk has been tested with the printer only on Apple silicon Macs. On Intel Macs only automated
+checks have run so far (GitHub's Intel build machines, without a printer). It is expected to work, but this is not
+confirmed yet. If you use it on an Intel Mac, please report what you find in the issues.
+
 Not included in version 1.1: sharing the printer over the network, and the SCAN button on the device. Toner and drum
 levels are estimates, not sensor readings.
 
@@ -100,7 +104,7 @@ scripts/release.sh 1.1.0
 ```
 
 Published images are built by the `release` workflow on GitHub with Xcode 26.5 and the macOS 26 SDK, which runs this
-script. The workflow then opens the finished image on macOS 15 and 26, on Apple silicon and Intel runners.
+script. The workflow then opens the finished image on macOS 15 (Apple silicon and Intel) and macOS 26 (Intel).
 
 It runs every check in order, stops at the first failure, builds the `.dmg` and the source archive, writes
 `SHA256SUMS`, and prints the git and GitHub commands for you to run. It never runs them itself. Inputs are pinned and
